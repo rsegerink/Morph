@@ -43,7 +43,7 @@ public static class DocxLayoutConverter
     static DocxLayoutResult Convert(ParsedDocument document, Dictionary<int, int> outlineLevels, PdfExportOptions options, Cancel cancel)
     {
         using var fontResolver = LayoutFonts.CreateResolver(options.FontDirectory, options.FontFallback);
-        var measurer = new CanonicalParagraphMeasurer(LayoutFonts.ToDelegate(fontResolver), options.FontWidthScale, document.Compatibility.SqueezesJustifiedLines);
+        var measurer = new CanonicalParagraphMeasurer(LayoutFonts.ToDelegate(fontResolver), options.FontWidthScale, document.Compatibility, LayoutFonts.Covers(fontResolver));
         var laidOut = new Fragmenter(measurer, document.Compatibility)
             .Layout(
                 document.Elements,
@@ -54,12 +54,14 @@ public static class DocxLayoutConverter
                 document.FirstPageFooter,
                 document.EvenPageHeader,
                 document.EvenPageFooter,
-                DocumentNotes.From(document))
+                DocumentNotes.From(document),
+                document.Bookmarks,
+                ProgressReports.Layout(options.OnProgress))
             .WithComments(document, measurer, options.ShowComments);
         cancel.ThrowIfCancellationRequested();
 
         using var context = PdfPainter.NewContext(laidOut, document.Compatibility, options.FontWidthScale, options.FontFallback, options.FontDirectory);
-        PdfPainter.Paint(laidOut, context, options.RasterizeWordArt, options.OnWarning, options.Pages, cancel);
+        PdfPainter.Paint(laidOut, context, options.RasterizeWordArt, options.OnWarning, options.Pages, cancel, options.OnProgress);
         var layout = new LayoutWalker(context, document, outlineLevels).Walk(laidOut, options.Pages);
         var pdf = context.Document.Finish();
         return new(pdf, layout);
