@@ -11,6 +11,17 @@ Our additions live in their own projects (`src/Morph.Layout`) plus one `Internal
 line each in `src/Morph/Morph.csproj` and `src/Morph.Pdf/Morph.Pdf.csproj`, so upstream merges stay
 conflict-free.
 
+One deliberate exception: a fix to Morph's own tab layout (`src/Morph/Layout/CanonicalParagraphMeasurer.cs`,
+`src/Morph/Rendering/TabStopResolver.cs`), until upstream has its equivalent. It fixes two things:
+
+- A tab on a hanging first line was resolved from `LeftIndent` instead of from where that line starts.
+  Word's implicit stop at the hanging indent was also missing.
+- A second tab right after a first one could resolve to the same default stop. This happened because the
+  pen, rounded to the pixel grid, fell a hair short of that stop.
+
+`src/Morph.Layout.Tests/TabTests.cs` covers both. When syncing, drop the commit once upstream fixes the same cases (the tests then pass
+without it); on a conflict, take upstream's code and rerun the tests.
+
 ## Syncing with upstream
 
 A new branch on the upstream tag, with our commits cherry-picked onto it (1.33.2 was over 1,000
