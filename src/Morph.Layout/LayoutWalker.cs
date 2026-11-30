@@ -19,6 +19,10 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
 
     readonly Dictionary<ParagraphElement, int> paragraphIndex = new(ReferenceEqualityComparer.Instance);
     readonly List<LayoutParagraph> paragraphs = [];
+
+    // Each automatically hyphenated paragraph's text as the measurer breaks it (caps applied, soft hyphens
+    // gone), by paragraph index: what MarkHyphenatedBreaks reads a line-end hyphen against.
+    readonly Dictionary<int, string> hyphenationOf = [];
     readonly Dictionary<TableElement, int> tableIndex = new(ReferenceEqualityComparer.Instance);
     readonly List<LayoutTable> tables = [];
 
@@ -34,9 +38,9 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
     readonly Dictionary<IReadOnlyList<Run>, ParagraphElement> runsOwner = new(ReferenceEqualityComparer.Instance);
 
     // Unwarped WordArt (a text box Morph reads as WordArt, like business/06's "LOGO") is drawn through a
-    // paragraph Fragmenter.LayoutWordArtText builds at layout time, one centred run of the WordArt's text
-    // and font; nothing else links it back, so it is found by those.
-    readonly Dictionary<(string Text, string FontFamily, bool Bold, bool Italic, string? ColorHex), LayoutStory> wordArtOf = [];
+    // paragraph Fragmenter.LayoutWordArtText builds at layout time, one run of the WordArt's text and font,
+    // aligned by the WordArt's paragraph (w:jc); nothing else links it back, so it is found by those.
+    readonly Dictionary<(string Text, string FontFamily, bool Bold, bool Italic, string? ColorHex, TextAlignment Alignment), LayoutStory> wordArtOf = [];
     readonly HashSet<HeaderFooterContent> bandsSeen = new(ReferenceEqualityComparer.Instance);
 
     // Every footnote and endnote paragraph to its note's w:id. Fragmenter places them as parsed.
@@ -76,6 +80,7 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
         }
 
         var pages = new List<LayoutPage>();
+        var pageLines = new List<List<LayoutLine>>();
         foreach (var page in laidOut.Pages)
         {
             if (range is { } bounds &&
@@ -91,10 +96,52 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
             }
 
             pages.Add(new(pages.Count + 1, page.Settings.WidthPoints, page.Settings.HeightPoints, lines));
+            pageLines.Add(lines);
         }
 
+        MarkHyphenatedBreaks(pageLines);
         return new(pages, paragraphs, tables);
     }
+
+    // Automatic hyphenation (CanonicalParagraphMeasurer.Hyphenate) ends a line with the head of a word and
+    // a hyphen it adds, and starts the paragraph's next line with the rest. A line also breaks after a
+    // hyphen the document has (SplitAfterDashes), so the two are told apart by the paragraph's own text:
+    // the head and the rest stand together there without the hyphen only when Morph put it in. Lines are
+    // matched by paragraph and line index, so a word broken over a page or column end is found too.
+    void MarkHyphenatedBreaks(List<List<LayoutLine>> pageLines)
+    {
+        var previous = new Dictionary<int, (List<LayoutLine> Lines, int Index)>();
+        foreach (var lines in pageLines)
+        {
+            for (var index = 0; index < lines.Count; index++)
+            {
+                var line = lines[index];
+                if (previous.TryGetValue(line.ParagraphIndex, out var before) &&
+                    before.Lines[before.Index] is var head &&
+                    head.LineIndex + 1 == line.LineIndex &&
+                    head.Words is [.., var last] &&
+                    line.Words is [var first, ..] &&
+                    hyphenationOf.TryGetValue(line.ParagraphIndex, out var text) &&
+                    IsInsertedHyphen(last.Text, first.Text, text))
+                {
+                    var words = head.Words.ToList();
+                    words[^1] = last with { Text = last.Text[..^1], HyphenatedBreak = true };
+                    before.Lines[before.Index] = head with { Words = words };
+                }
+
+                previous[line.ParagraphIndex] = (lines, index);
+            }
+        }
+    }
+
+    static bool IsInsertedHyphen(string head, string tail, string paragraphText) =>
+        head.Length >= 2 &&
+        head[^1] == '-' &&
+        char.IsLetter(head[^2]) &&
+        tail.Length > 0 &&
+        char.IsLetter(tail[0]) &&
+        paragraphText.Contains(head[..^1] + tail, StringComparison.Ordinal) &&
+        !paragraphText.Contains(head + tail, StringComparison.Ordinal);
 
     void AddBands(params HeaderFooterContent?[] bands)
     {
@@ -137,10 +184,10 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
                     AddStory(frame.Content, story, noteId, textBox);
                     break;
                 case WordArtElement wordArt:
-                    wordArtOf.TryAdd((wordArt.Text, wordArt.FontFamily, wordArt.Bold, wordArt.Italic, wordArt.FillColorHex), story);
+                    wordArtOf.TryAdd((wordArt.Text, wordArt.FontFamily, wordArt.Bold, wordArt.Italic, wordArt.FillColorHex, wordArt.TextAlignment), story);
                     break;
                 case FloatingWordArtElement wordArt:
-                    wordArtOf.TryAdd((wordArt.Text, wordArt.FontFamily, wordArt.Bold, wordArt.Italic, wordArt.FillColorHex), story);
+                    wordArtOf.TryAdd((wordArt.Text, wordArt.FontFamily, wordArt.Bold, wordArt.Italic, wordArt.FillColorHex, wordArt.TextAlignment), story);
                     break;
             }
         }
@@ -374,7 +421,9 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
         for (var runIndex = 0; runIndex < line.Runs.Count; runIndex++)
         {
             var run = line.Runs[runIndex];
+            // An InkOnly run is a copy drawn for a text effect (TextRelief): its text is not the line's.
             if (run.Leader != TabLeader.None ||
+                run.InkOnly ||
                 string.IsNullOrEmpty(run.Text))
             {
                 continue;
@@ -397,37 +446,52 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
             scope.IsRepeatedHeader);
     }
 
-    // PdfPainter.DrawTracked / Glyphs: the pen starts at the run's X, each glyph sits at the pen plus its
-    // kern shift and moves the pen by its advance plus the tracking.
+    // PdfPainter.DrawTracked: a run drawn at Word's pen (PlacedRun.GlyphX) puts each character where the
+    // layout says, and a character's pen runs to where the next cluster starts, the run's last to the run's
+    // width (PdfPainter.Placed). Any other run starts the pen at the run's X; each glyph sits at the pen plus
+    // its kern shift and moves the pen by its advance plus the tracking (PdfPainter.Glyphs).
     void AddGlyphs(List<PlacedGlyph> glyphs, PlacedRun run, double baseline, bool isListLabel)
     {
         var properties = run.Properties;
         var face = context.GetFace(properties);
         var metrics = face.Metrics;
         var sizePoints = VerticalRunPosition.RenderSizePoints(properties);
-        var kernShifts = CanonicalParagraphMeasurer.KerningEnabled(properties)
-            ? CanonicalTextMeasurer.KernShiftsPoints(metrics, run.Text, sizePoints, context.FontWidthScale)
+        var text = run.Text;
+        var positions = PlacedRun.Positions(run.GlyphX, text);
+        var kernShifts = positions == null && CanonicalParagraphMeasurer.KerningEnabled(properties)
+            ? CanonicalTextMeasurer.KernShiftsPoints(metrics, text, sizePoints, context.FontWidthScale)
             : null;
+        var glyphSize = positions == null || sizePoints <= 0 ? sizePoints : CanonicalTextMeasurer.DrawnEmPoints(sizePoints);
         var characterScale = properties.CharacterScalePercent / 100;
         var top = baseline - (double) metrics.Ascender / metrics.UnitsPerEm * sizePoints;
         var bottom = baseline - (double) metrics.Descender / metrics.UnitsPerEm * sizePoints;
         var pen = 0d;
-        var text = run.Text;
         var i = 0;
         while (i < text.Length)
         {
             var length = char.IsHighSurrogate(text[i]) &&
                          i + 1 < text.Length ? 2 : 1;
             var codepoint = char.ConvertToUtf32(text, i);
-            var advance = (double) metrics.AdvanceUnits(codepoint) / metrics.UnitsPerEm * sizePoints;
-            var left = pen + (kernShifts?[i] ?? 0);
+            var advance = (double) metrics.AdvanceUnits(codepoint) / metrics.UnitsPerEm * glyphSize;
+            double left, penRight;
+            if (positions != null)
+            {
+                left = positions[i];
+                penRight = i + length < text.Length ? positions[i + length] : run.Width;
+            }
+            else
+            {
+                left = pen + (kernShifts?[i] ?? 0);
+                penRight = left + advance + properties.CharacterSpacingPoints;
+            }
+
             for (var unit = 0; unit < length; unit++)
             {
                 glyphs.Add(new(
                     text[i + unit],
                     run.X + left * characterScale,
                     run.X + (left + advance) * characterScale,
-                    run.X + (left + advance + properties.CharacterSpacingPoints) * characterScale,
+                    run.X + penRight * characterScale,
                     top,
                     bottom,
                     baseline,
@@ -597,6 +661,12 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
             index = paragraphs.Count;
             paragraphIndex[paragraph] = index;
             var properties = paragraph.Properties;
+            if (properties.AutoHyphenation != null)
+            {
+                hyphenationOf[index] = string.Concat(paragraph.Runs.Select(_ => _.Properties.AllCaps ? _.Text.ToUpperInvariant() : _.Text))
+                    .Replace(softHyphen.ToString(), string.Empty);
+            }
+
             var (story, textBox) = storyOf.TryGetValue(paragraph, out var parsed)
                 ? (parsed, inTextBox.Contains(paragraph))
                 : WordArtStory(paragraph) is { } wordArt
@@ -619,8 +689,8 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
     }
 
     LayoutStory? WordArtStory(ParagraphElement paragraph) =>
-        paragraph is {Runs: [{Properties: var run} single], Properties.Alignment: TextAlignment.Center} &&
-        wordArtOf.TryGetValue((single.Text, run.FontFamily, run.Bold, run.Italic, run.ColorHex), out var story)
+        paragraph is {Runs: [{Properties: var run} single]} &&
+        wordArtOf.TryGetValue((single.Text, run.FontFamily, run.Bold, run.Italic, run.ColorHex, paragraph.Properties.Alignment), out var story)
             ? story
             : null;
 }
