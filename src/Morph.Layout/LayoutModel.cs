@@ -61,8 +61,47 @@ public enum LayoutStory
 /// <see cref="Story"/> is still the part the box is anchored in.
 /// <see cref="OutlineLevel"/> is the <c>w:outlineLvl</c> the paragraph has, directly or through its style:
 /// 0 for a top-level heading, null for body text.
+/// <see cref="KeepNext"/>, <see cref="BorderAbove"/>, <see cref="BorderBelow"/> and <see cref="Alignment"/> are
+/// the paragraph's <c>w:keepNext</c>, visible top and bottom <c>w:pBdr</c> edges and <c>w:jc</c>, directly or
+/// through its style. <see cref="ListFormat"/> is the number format of <see cref="ListLabel"/>, null when
+/// there is none.
 /// </summary>
-public sealed record LayoutParagraph(int Index, string? StyleId, string? ListLabel, int? ListLevel, int? Source, LayoutCellRef? Cell = null, LayoutStory Story = LayoutStory.Body, string? NoteId = null, bool InTextBox = false, int? OutlineLevel = null);
+public sealed record LayoutParagraph(
+    int Index,
+    string? StyleId,
+    string? ListLabel,
+    int? ListLevel,
+    int? Source,
+    LayoutCellRef? Cell = null,
+    LayoutStory Story = LayoutStory.Body,
+    string? NoteId = null,
+    bool InTextBox = false,
+    int? OutlineLevel = null,
+    bool KeepNext = false,
+    bool BorderAbove = false,
+    bool BorderBelow = false,
+    LayoutAlignment Alignment = LayoutAlignment.Left,
+    LayoutListFormat? ListFormat = null);
+
+/// <summary>A paragraph's horizontal alignment (<c>w:jc</c>).</summary>
+public enum LayoutAlignment
+{
+    Left,
+    Center,
+    Right,
+    Justify
+}
+
+/// <summary>How a list label counts (<c>w:numFmt</c>): a bullet, or one of the numberings Word draws.</summary>
+public enum LayoutListFormat
+{
+    Bullet,
+    Decimal,
+    UpperRoman,
+    LowerRoman,
+    UpperLetter,
+    LowerLetter
+}
 
 /// <summary>
 /// A run of non-space characters as drawn, possibly spanning several runs. <see cref="Box"/> runs
@@ -77,6 +116,9 @@ public sealed record LayoutParagraph(int Index, string? StyleId, string? ListLab
 /// hyphenation (<c>w:autoHyphenation</c>): the hyphen it drew is not in the document, so it is left out of
 /// <see cref="Text"/> (<see cref="Box"/> still covers it), and the word goes on, without a space, as the
 /// first word of the paragraph's next line. A hyphen the document has, where the line breaks after it, stays.
+/// <see cref="Styles"/> splits <see cref="Text"/> where the formatting of the runs it spans changes: the pieces
+/// follow each other without gap or overlap and cover the whole text. <see cref="Bold"/> and
+/// <see cref="Italic"/> are those of the first piece.
 /// </summary>
 public sealed record LayoutWord(
     string Text,
@@ -86,8 +128,24 @@ public sealed record LayoutWord(
     double FontSizePoints,
     bool Bold,
     bool Italic,
+    IReadOnlyList<LayoutStyleRun> Styles,
     bool IsListLabel,
     double Rotation = 0,
     string? FootnoteReferenceId = null,
     string? EndnoteReferenceId = null,
     bool HyphenatedBreak = false);
+
+/// <summary>Where a run sits about the baseline (<c>w:vertAlign</c>).</summary>
+public enum LayoutVerticalPosition
+{
+    Baseline,
+    Superscript,
+    Subscript
+}
+
+/// <summary>
+/// A piece of a <see cref="LayoutWord"/> in one formatting: <see cref="Length"/> characters of its
+/// <see cref="LayoutWord.Text"/> from <see cref="Start"/>. <see cref="Underline"/> is any <c>w:u</c> but
+/// <c>none</c>; <see cref="Strikethrough"/> is <c>w:strike</c> or <c>w:dstrike</c>.
+/// </summary>
+public sealed record LayoutStyleRun(int Start, int Length, bool Bold, bool Italic, bool Underline, bool Strikethrough, LayoutVerticalPosition VerticalPosition);

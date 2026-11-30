@@ -108,6 +108,23 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
     // hyphen the document has (SplitAfterDashes), so the two are told apart by the paragraph's own text:
     // the head and the rest stand together there without the hyphen only when Morph put it in. Lines are
     // matched by paragraph and line index, so a word broken over a page or column end is found too.
+    // The pieces of a word without its last character: the hyphen Morph added after the head of the word,
+    // so a piece for the head is always left.
+    static List<LayoutStyleRun> WithoutLastCharacter(IReadOnlyList<LayoutStyleRun> styles)
+    {
+        var shortened = styles.ToList();
+        if (shortened[^1].Length == 1)
+        {
+            shortened.RemoveAt(shortened.Count - 1);
+        }
+        else
+        {
+            shortened[^1] = shortened[^1] with { Length = shortened[^1].Length - 1 };
+        }
+
+        return shortened;
+    }
+
     void MarkHyphenatedBreaks(List<List<LayoutLine>> pageLines)
     {
         var previous = new Dictionary<int, (List<LayoutLine> Lines, int Index)>();
@@ -125,7 +142,7 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
                     IsInsertedHyphen(last.Text, first.Text, text))
                 {
                     var words = head.Words.ToList();
-                    words[^1] = last with { Text = last.Text[..^1], HyphenatedBreak = true };
+                    words[^1] = last with { Text = last.Text[..^1], Styles = WithoutLastCharacter(last.Styles), HyphenatedBreak = true };
                     before.Lines[before.Index] = head with { Words = words };
                 }
 
@@ -546,6 +563,7 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
     LayoutWord? Word(List<PlacedGlyph> glyphs, int start, int end, Matrix3x2 transform)
     {
         var text = new StringBuilder(end - start);
+        var styles = new List<LayoutStyleRun>(1);
         double left = double.MaxValue, right = double.MinValue, top = double.MaxValue, bottom = double.MinValue;
         (string? Footnote, string? Endnote) reference = default;
         for (var index = start; index < end; index++)
@@ -558,6 +576,7 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
 
             if (glyph.Character != softHyphen)
             {
+                AddStyled(styles, text.Length, glyph.Properties);
                 text.Append(glyph.Character);
             }
 
@@ -579,12 +598,41 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
             Transform(transform, left, first.Baseline, left, first.Baseline).Y,
             first.Face.Family ?? first.Properties.FontFamily,
             first.SizePoints,
-            first.Properties.Bold,
-            first.Properties.Italic,
+            styles[0].Bold,
+            styles[0].Italic,
+            styles,
             first.IsListLabel,
             Rotation(transform),
             reference.Footnote,
             reference.Endnote);
+    }
+
+    // One more character, at offset `at` of the word's text, in the formatting of `properties`: it lengthens
+    // the last piece when that has the same formatting, and starts a new piece otherwise.
+    static void AddStyled(List<LayoutStyleRun> styles, int at, RunProperties properties)
+    {
+        var piece = new LayoutStyleRun(
+            at,
+            1,
+            properties.Bold,
+            properties.Italic,
+            properties.Underline,
+            properties.Strikethrough || properties.DoubleStrikethrough,
+            properties.VerticalAlignment switch
+            {
+                VerticalRunAlignment.Superscript => LayoutVerticalPosition.Superscript,
+                VerticalRunAlignment.Subscript => LayoutVerticalPosition.Subscript,
+                _ => LayoutVerticalPosition.Baseline
+            });
+        if (styles.Count > 0 &&
+            styles[^1] is var last &&
+            last with { Start = at, Length = 1 } == piece)
+        {
+            styles[^1] = last with { Length = last.Length + 1 };
+            return;
+        }
+
+        styles.Add(piece);
     }
 
     // The baseline's direction after the transform, in degrees clockwise (Y runs down the page).
@@ -682,7 +730,28 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
                 story,
                 noteOf.GetValueOrDefault(paragraph),
                 textBox,
-                paragraph.Source is { } source && outlineLevels.TryGetValue(source, out var level) ? level : null));
+                paragraph.Source is { } source && outlineLevels.TryGetValue(source, out var level) ? level : null,
+                properties.KeepNext,
+                properties.Borders?.Top.IsVisible ?? false,
+                properties.Borders?.Bottom.IsVisible ?? false,
+                properties.Alignment switch
+                {
+                    TextAlignment.Center => LayoutAlignment.Center,
+                    TextAlignment.Right => LayoutAlignment.Right,
+                    TextAlignment.Justify => LayoutAlignment.Justify,
+                    _ => LayoutAlignment.Left
+                },
+                properties.Numbering is { Text.Length: > 0 } numbered
+                    ? numbered.Format switch
+                    {
+                        ListNumberFormat.Bullet => LayoutListFormat.Bullet,
+                        ListNumberFormat.UpperRoman => LayoutListFormat.UpperRoman,
+                        ListNumberFormat.LowerRoman => LayoutListFormat.LowerRoman,
+                        ListNumberFormat.UpperLetter => LayoutListFormat.UpperLetter,
+                        ListNumberFormat.LowerLetter => LayoutListFormat.LowerLetter,
+                        _ => LayoutListFormat.Decimal
+                    }
+                    : null));
         }
 
         return index;
