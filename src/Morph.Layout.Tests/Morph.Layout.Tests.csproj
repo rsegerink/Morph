@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- rsegerink fork only (see FORK.md): checks that every word Morph.Layout reports sits where Morph.Pdf
+       drew it. net10.0 like Morph.Layout, so it builds with SDK 10 from outside the repo. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ProjectDefaults" PrivateAssets="all" />
+    <PackageReference Include="TUnit" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <!-- Not in upstream's Directory.Packages.props, which this fork leaves alone. -->
+    <PackageReference Include="PdfPig" VersionOverride="0.1.16" />
+    <ProjectReference Include="..\Morph.Layout\Morph.Layout.csproj" />
+    <ProjectReference Include="..\Morph\Morph.csproj" />
+    <ProjectReference Include="..\Morph.Pdf\Morph.Pdf.csproj" />
+  </ItemGroup>
+
+</Project>
