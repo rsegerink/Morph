@@ -13,11 +13,17 @@ conflict-free.
 
 ## Syncing with upstream
 
+A new branch on the upstream tag, with our commits cherry-picked onto it (1.33.2 was over 1,000
+commits ahead of 1.23.3; a merge would bury our few commits in that history):
+
 ```
 git fetch upstream --tags
-git merge <upstream tag, e.g. 1.23.3>
-git push origin <branch>
+git switch -c sync/morph-<tag> <tag, e.g. 1.33.2>
+git cherry-pick <first fork commit>^..sync/morph-<previous tag>
+git push origin sync/morph-<tag>
 ```
+
+Then fix `Morph.Layout` for what upstream changed and run the position check (see Testing).
 
 ## Building
 
@@ -25,6 +31,19 @@ git push origin <branch>
   Running `dotnet build <path>/Morph.Pdf.csproj` from a directory outside the repo builds them with SDK 10.
 - Release builds pull in SponsorCheck, which needs a GitHub token. `MORPH_TEST_CONTAINER=1`
   (upstream's own switch in `Morph.csproj`) leaves it out.
+
+## Testing
+
+`src/Morph.Layout.Tests` is the position check: for every document it converts, each `LayoutWord` must
+be drawn in the PDF from the same pass, at its left, right and baseline within 0.01 pt (PdfPig's letter
+pen positions). It runs over upstream's own test documents (`src/Tests/Inputs/word/*/input.docx`), plus
+every `.docx` under `MORPH_LAYOUT_CORPUS` when that is set. Run it after every upstream sync:
+
+```
+cd /tmp   # outside the repo, so global.json's SDK 11 pin does not apply
+MORPH_TEST_CONTAINER=1 dotnet build <repo>/src/Morph.Layout.Tests -c Release --artifacts-path <dir>
+MORPH_LAYOUT_CORPUS=<docx dir> dotnet <dir>/bin/Morph.Layout.Tests/release/Morph.Layout.Tests.dll
+```
 
 ## Packaging for BladPluizer
 

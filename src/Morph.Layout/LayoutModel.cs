@@ -73,6 +73,10 @@ public sealed record LayoutParagraph(int Index, string? StyleId, string? ListLab
 /// axis-aligned box around it and <see cref="Baseline"/> the Y of its first glyph's baseline origin.
 /// <see cref="FootnoteReferenceId"/> / <see cref="EndnoteReferenceId"/> are set on a note reference mark: the
 /// <c>w:id</c> of the note it cites, matching <see cref="LayoutParagraph.NoteId"/> of that note's paragraphs.
+/// <see cref="HyphenatedBreak"/> marks the head of a word Word broke over a line end by automatic
+/// hyphenation (<c>w:autoHyphenation</c>): the hyphen it drew is not in the document, so it is left out of
+/// <see cref="Text"/> (<see cref="Box"/> still covers it), and the word goes on, without a space, as the
+/// first word of the paragraph's next line. A hyphen the document has, where the line breaks after it, stays.
 /// </summary>
 public sealed record LayoutWord(
     string Text,
@@ -85,4 +89,5 @@ public sealed record LayoutWord(
     bool IsListLabel,
     double Rotation = 0,
     string? FootnoteReferenceId = null,
-    string? EndnoteReferenceId = null);
+    string? EndnoteReferenceId = null,
+    bool HyphenatedBreak = false);
