@@ -817,7 +817,20 @@ sealed partial class DocumentParser
         // The side and clearances, read as a picture's are; which wrap it is stays as below.
         var wrap = anchor != null ? ParseWrap(anchor) : default;
 
-        if (anchor != null)
+        // An inline box (wp:inline) stands in the line like a picture: at its paragraph, in the column,
+        // with the text after it below it. Read as default positioning it went to the page's top left
+        // corner, over the text there.
+        if (anchor == null)
+        {
+            positioning = new()
+            {
+                HorizontalAnchor = HorizontalAnchor.Column,
+                VerticalAnchor = VerticalAnchor.Paragraph,
+                LayoutInCell = true
+            };
+            wrapType = WrapType.TopAndBottom;
+        }
+        else
         {
             if (anchor.GetFirstChild<DW.WrapNone>() != null)
             {
@@ -2066,11 +2079,10 @@ sealed partial class DocumentParser
             warpAdjust = ParseTextWarpAdjust(prstTxWarp);
         }
 
-        // An unwarped floating box holding more than one paragraph, or a table, is a text box rather than
+        // An unwarped box, floating or inline, holding more than one paragraph, or a table, is a text box rather than
         // a line of WordArt: the dispatch below draws one line of all its text (issue #199). ParseTextBox
         // lays it out paragraph by paragraph.
-        if (isAnchored &&
-            transform == WordArtTransform.None &&
+        if (transform == WordArtTransform.None &&
             txbxContent.ChildElements.Count(_ => _ is Paragraph or Table) > 1)
         {
             return null;
