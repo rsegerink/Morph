@@ -3525,7 +3525,8 @@ sealed class Fragmenter(CanonicalParagraphMeasurer measurer, CompatibilitySettin
                     var (drawnY, drawnHeight, drawnBaseline) = DrawnLine(line, y, baseline, ref drawShift);
                     var placedLine = new PlacedLine(lineLeft, drawnY, line.Width, drawnHeight, drawnBaseline, paragraph, placedIndex, lineRuns, MapImages(line, lineLeft, drawnBaseline))
                     {
-                        ChangeBar = ChangeBar(paragraph, placedIndex, paragraphLines.Count, lineRuns, drawnY, drawnHeight, paragraphPreSpacingTops[paragraph], properties.SpacingAfterPoints)
+                        ChangeBar = ChangeBar(paragraph, placedIndex, paragraphLines.Count, lineRuns, drawnY, drawnHeight, paragraphPreSpacingTops[paragraph], properties.SpacingAfterPoints),
+                        EndsInBreak = line.EndsInBreak
                     };
                     items.Add(placedLine);
 
@@ -5293,7 +5294,8 @@ sealed class Fragmenter(CanonicalParagraphMeasurer measurer, CompatibilitySettin
                     var runs = LineRuns(paragraph, line, lineIndex, lineLeft);
                     lines.Add(new PlacedLine(lineLeft, drawnY, line.Width, drawnHeight, drawnBaseline, paragraph, lineIndex, runs, MapImages(line, lineLeft, drawnBaseline))
                     {
-                        ChangeBar = ChangeBar(paragraph, lineIndex, paragraphLines.Count, runs, drawnY, drawnHeight, spaceTop, properties.SpacingAfterPoints)
+                        ChangeBar = ChangeBar(paragraph, lineIndex, paragraphLines.Count, runs, drawnY, drawnHeight, spaceTop, properties.SpacingAfterPoints),
+                        EndsInBreak = line.EndsInBreak
                     });
                     cellY += line.Height;
                 }
@@ -5516,7 +5518,8 @@ sealed class Fragmenter(CanonicalParagraphMeasurer measurer, CompatibilitySettin
                     var runs = LineRuns(paragraph, line, lineIndex, lineLeft);
                     result.Add(new PlacedLine(lineLeft, drawnY, line.Width, drawnHeight, drawnBaseline, paragraph, lineIndex, runs, MapImages(line, lineLeft, drawnBaseline))
                     {
-                        ChangeBar = ChangeBar(paragraph, lineIndex, paragraphLines.Count, runs, drawnY, drawnHeight, spaceTop, properties.SpacingAfterPoints)
+                        ChangeBar = ChangeBar(paragraph, lineIndex, paragraphLines.Count, runs, drawnY, drawnHeight, spaceTop, properties.SpacingAfterPoints),
+                        EndsInBreak = line.EndsInBreak
                     });
                     bandY += line.Height;
                 }
