@@ -460,7 +460,8 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
             ParagraphIndex(line.Paragraph, scope.Cell),
             line.LineIndex,
             words,
-            scope.IsRepeatedHeader);
+            scope.IsRepeatedHeader,
+            line.EndsInBreak);
     }
 
     // PdfPainter.DrawTracked: a run drawn at Word's pen (PlacedRun.GlyphX) puts each character where the

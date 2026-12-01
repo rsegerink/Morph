@@ -4154,7 +4154,8 @@ sealed class Fragmenter(CanonicalParagraphMeasurer measurer, CompatibilitySettin
                     var (drawnY, drawnHeight, drawnBaseline) = DrawnLine(line, y, baseline, ref drawShift);
                     var placedLine = new PlacedLine(lineLeft, drawnY, line.Width, drawnHeight, drawnBaseline, paragraph, placedIndex, lineRuns, MapImages(line, lineLeft, drawnBaseline))
                     {
-                        ChangeBar = ChangeBar(paragraph, placedIndex, paragraphLines.Count, lineRuns, line.Images, drawnY, drawnHeight, paragraphPreSpacingTops[paragraph], properties.SpacingAfterPoints)
+                        ChangeBar = ChangeBar(paragraph, placedIndex, paragraphLines.Count, lineRuns, line.Images, drawnY, drawnHeight, paragraphPreSpacingTops[paragraph], properties.SpacingAfterPoints),
+                        EndsInBreak = line.EndsInBreak
                     };
                     items.Add(placedLine);
                     items.AddRange(RevisionRules(line, placedLine));
@@ -6065,7 +6066,8 @@ sealed class Fragmenter(CanonicalParagraphMeasurer measurer, CompatibilitySettin
                     var runs = LineRuns(paragraph, line, lineIndex, lineLeft);
                     var cellLine = new PlacedLine(lineLeft, drawnY, line.Width, drawnHeight, drawnBaseline, paragraph, lineIndex, runs, MapImages(line, lineLeft, drawnBaseline))
                     {
-                        ChangeBar = ChangeBar(paragraph, lineIndex, paragraphLines.Count, runs, line.Images, drawnY, drawnHeight, spaceTop, properties.SpacingAfterPoints)
+                        ChangeBar = ChangeBar(paragraph, lineIndex, paragraphLines.Count, runs, line.Images, drawnY, drawnHeight, spaceTop, properties.SpacingAfterPoints),
+                        EndsInBreak = line.EndsInBreak
                     };
                     lines.Add(cellLine);
                     lines.AddRange(RevisionRules(line, cellLine));
@@ -6299,7 +6301,8 @@ sealed class Fragmenter(CanonicalParagraphMeasurer measurer, CompatibilitySettin
                     var runs = LineRuns(paragraph, line, lineIndex, lineLeft);
                     var bandLine = new PlacedLine(lineLeft, drawnY, line.Width, drawnHeight, drawnBaseline, paragraph, lineIndex, runs, MapImages(line, lineLeft, drawnBaseline))
                     {
-                        ChangeBar = ChangeBar(paragraph, lineIndex, paragraphLines.Count, runs, line.Images, drawnY, drawnHeight, spaceTop, properties.SpacingAfterPoints)
+                        ChangeBar = ChangeBar(paragraph, lineIndex, paragraphLines.Count, runs, line.Images, drawnY, drawnHeight, spaceTop, properties.SpacingAfterPoints),
+                        EndsInBreak = line.EndsInBreak
                     };
                     result.Add(bandLine);
                     result.AddRange(RevisionRules(line, bandLine));
