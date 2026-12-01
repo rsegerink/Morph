@@ -38,8 +38,11 @@ public sealed record LayoutPage(int Number, double Width, double Height, IReadOn
 /// One drawn line. <see cref="ParagraphIndex"/> indexes <see cref="LayoutDocument.Paragraphs"/>;
 /// <see cref="LineIndex"/> is the line's position within its paragraph. <see cref="IsRepeatedHeader"/>
 /// marks a table header row Morph drew again at the top of a later page; its paragraph is the original's.
+/// <see cref="EndsInBreak"/> is true when an explicit line break (<c>w:br</c>) ended the line, rather
+/// than wrapping or the paragraph's end. A line that holds only the break draws no words and is not
+/// reported, so the line before it carries the flag.
 /// </summary>
-public sealed record LayoutLine(BoundingBox Box, double Baseline, int ParagraphIndex, int LineIndex, IReadOnlyList<LayoutWord> Words, bool IsRepeatedHeader = false);
+public sealed record LayoutLine(BoundingBox Box, double Baseline, int ParagraphIndex, int LineIndex, IReadOnlyList<LayoutWord> Words, bool IsRepeatedHeader = false, bool EndsInBreak = false);
 
 /// <summary>Which part of the document a paragraph comes from.</summary>
 public enum LayoutStory
