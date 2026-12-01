@@ -29,4 +29,10 @@ sealed record PlacedLine(
     /// (Fragmenter.ChangeBar).
     /// </summary>
     public (float Top, float Bottom)? ChangeBar { get; init; }
+
+    /// <summary>
+    /// True when an explicit line break (<c>w:br</c>) ended the line, rather than wrapping or the
+    /// paragraph's end (<see cref="LaidOutLine.EndsInBreak"/>).
+    /// </summary>
+    public bool EndsInBreak { get; init; }
 }
