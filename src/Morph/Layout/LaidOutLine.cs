@@ -17,5 +17,7 @@
 /// draws it as a line that reserves: its baseline the reserve lower, and the paragraph's later lines
 /// lower by the whole growth, while what follows the paragraph stays where the plain height puts it
 /// (the fragmenter's <c>DrawnLine</c>). Zero for every other line.
+/// <see cref="EndsInBreak"/> is true when an explicit line break (<c>w:br</c>) ended the line, rather than
+/// wrapping or the paragraph's end.
 /// </summary>
-readonly record struct LaidOutLine(float Width, float Height, float Ascent, IReadOnlyList<LaidOutRun> Runs, IReadOnlyList<LaidOutImage> Images, IReadOnlyList<string>? FootnoteReferenceIds = null, IReadOnlyList<string>? EndnoteReferenceIds = null, float Overhang = 0, float DrawPad = 0);
+readonly record struct LaidOutLine(float Width, float Height, float Ascent, IReadOnlyList<LaidOutRun> Runs, IReadOnlyList<LaidOutImage> Images, IReadOnlyList<string>? FootnoteReferenceIds = null, IReadOnlyList<string>? EndnoteReferenceIds = null, float Overhang = 0, float DrawPad = 0, bool EndsInBreak = false);
