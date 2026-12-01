@@ -269,7 +269,7 @@ sealed class CanonicalParagraphMeasurer(Func<string, bool, bool, FontMetrics?> r
             }
 
             lineHeight = Math.Max(lineHeight, ascent + FractionBelow(images));
-            result[i] = new(wrapped[i].Width, lineHeight, ascent, runs, images, wrapped[i].FootnoteReferenceIds, wrapped[i].EndnoteReferenceIds, overhang, WrappedInsidePad(wrapped[i]));
+            result[i] = new(wrapped[i].Width, lineHeight, ascent, runs, images, wrapped[i].FootnoteReferenceIds, wrapped[i].EndnoteReferenceIds, overhang, WrappedInsidePad(wrapped[i]), wrapped[i].EndsInBreak);
         }
 
         return result;
@@ -853,7 +853,9 @@ sealed class CanonicalParagraphMeasurer(Func<string, bool, bool, FontMetrics?> r
     // Width is the pen position the line reached, rounded once onto the pixel grid — where a painter
     // and an alignment place things. LinearWidth is the same total unrounded, which is the quantity Word
     // tests against the measure and sizes an autofit column from.
-    readonly record struct WrapLine(float Width, float LinearWidth, float Pitch, IReadOnlyList<WrapSegment> Segments, IReadOnlyList<LaidOutImage> Images, IReadOnlyList<string>? FootnoteReferenceIds = null, IReadOnlyList<string>? EndnoteReferenceIds = null);
+    // EndsInBreak: the line was ended by an explicit line break (w:br, a '\n' in run text), not by wrapping
+    // or by the paragraph's end.
+    readonly record struct WrapLine(float Width, float LinearWidth, float Pitch, IReadOnlyList<WrapSegment> Segments, IReadOnlyList<LaidOutImage> Images, IReadOnlyList<string>? FootnoteReferenceIds = null, IReadOnlyList<string>? EndnoteReferenceIds = null, bool EndsInBreak = false);
 
     // The same (paragraph, width) is wrapped over and over (a cell's height then its placement, a header
     // or footer per page). The wrap is a pure function of the two: ParagraphElement is init-only and a
@@ -1153,6 +1155,7 @@ sealed class CanonicalParagraphMeasurer(Func<string, bool, bool, FontMetrics?> r
         var lineSpaces = 0;
         var lineHasTab = false;
         var lineSqueezed = false;
+        var lineEndsInBreak = false;
 
         void StartLine(double wordPixels, double wordFit, float wordPitch, List<Piece> wordPieces)
         {
@@ -1301,7 +1304,7 @@ sealed class CanonicalParagraphMeasurer(Func<string, bool, bool, FontMetrics?> r
             var linearWidth = lineSqueezed ? LinearPoints(endPixels) : LinearPoints(linePixels + lineFit);
             if (!buildItems)
             {
-                lines.Add(new((float) CanonicalTextMeasurer.PixelsToPoints(endPixels), linearWidth, linePitch, [], []));
+                lines.Add(new((float) CanonicalTextMeasurer.PixelsToPoints(endPixels), linearWidth, linePitch, [], [], EndsInBreak: lineEndsInBreak));
                 return;
             }
 
@@ -1369,7 +1372,7 @@ sealed class CanonicalParagraphMeasurer(Func<string, bool, bool, FontMetrics?> r
                 width += DrawAtWordPixels(segments, CanonicalTextMeasurer.PixelsToPoints(measurePixels - endPixels - lineFit));
             }
 
-            lines.Add(new(width, linearWidth, linePitch, segments, images, footnoteIds, endnoteIds));
+            lines.Add(new(width, linearWidth, linePitch, segments, images, footnoteIds, endnoteIds, lineEndsInBreak));
         }
 
         // Automatic hyphenation (w:autoHyphenation, ParagraphProperties.AutoHyphenation): a word that
@@ -1443,7 +1446,9 @@ sealed class CanonicalParagraphMeasurer(Func<string, bool, bool, FontMetrics?> r
                     linePitch = pieces[index].Pitch;
                 }
 
+                lineEndsInBreak = true;
                 CommitLine(justify: false);
+                lineEndsInBreak = false;
                 StartLine(0, 0, 0, []);
                 lineHasWord = false;
                 ClearGap();
