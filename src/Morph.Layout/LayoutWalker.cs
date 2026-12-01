@@ -90,12 +90,13 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
             }
 
             var lines = new List<LayoutLine>();
+            var pictures = new List<LayoutPicture>();
             foreach (var item in page.Items)
             {
-                Visit(item, new(Matrix3x2.Identity, null, null, false), lines);
+                Visit(item, new(Matrix3x2.Identity, null, null, false), lines, pictures);
             }
 
-            pages.Add(new(pages.Count + 1, page.Settings.WidthPoints, page.Settings.HeightPoints, lines));
+            pages.Add(new(pages.Count + 1, page.Settings.WidthPoints, page.Settings.HeightPoints, lines, pictures));
             pageLines.Add(lines);
         }
 
@@ -281,7 +282,7 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
 
     // The group transforms as PdfPainter.PaintScaledGroup / PaintRotatedGroup push them, and table cells in
     // the order PdfPainter.PaintTableRow draws them (floats, then content).
-    void Visit(PlacedItem item, Scope scope, List<LayoutLine> lines)
+    void Visit(PlacedItem item, Scope scope, List<LayoutLine> lines, List<LayoutPicture> pictures)
     {
         switch (item)
         {
@@ -291,6 +292,14 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
                     lines.Add(placed);
                 }
 
+                foreach (var image in line.Images)
+                {
+                    AddPicture(image, scope, pictures);
+                }
+
+                break;
+            case PlacedImage image:
+                AddPicture(image, scope, pictures);
                 break;
             case PlacedTableRow row:
                 var table = TableIndex(row.Table, scope.Table);
@@ -304,7 +313,7 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
                     };
                     foreach (var child in cell.Floats.Concat(cell.Content))
                     {
-                        Visit(child, cellScope, lines);
+                        Visit(child, cellScope, lines, pictures);
                     }
                 }
 
@@ -312,7 +321,7 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
             case PlacedClipGroup clip:
                 foreach (var child in clip.Items)
                 {
-                    Visit(child, scope, lines);
+                    Visit(child, scope, lines, pictures);
                 }
 
                 break;
@@ -320,7 +329,7 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
                 var scale = Matrix3x2.CreateScale(scaled.Scale) * Matrix3x2.CreateTranslation(scaled.X, scaled.Y);
                 foreach (var child in scaled.Items)
                 {
-                    Visit(child, scope with { Transform = scale * scope.Transform }, lines);
+                    Visit(child, scope with { Transform = scale * scope.Transform }, lines, pictures);
                 }
 
                 break;
@@ -330,11 +339,34 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
                     new(rotated.X + rotated.Width / 2, rotated.Y + rotated.Height / 2));
                 foreach (var child in rotated.Items)
                 {
-                    Visit(child, scope with { Transform = rotation * scope.Transform }, lines);
+                    Visit(child, scope with { Transform = rotation * scope.Transform }, lines, pictures);
                 }
 
                 break;
         }
+    }
+
+    // A picture as PdfPainter.PaintImage draws it: turned about its centre, inside the groups around it.
+    // One the painter skips (no bytes, no vector, nothing composed) is not drawn, so not a picture.
+    static void AddPicture(PlacedImage image, Scope scope, List<LayoutPicture> pictures)
+    {
+        if (image is { Data: not { Length: > 0 }, Vector: null, Composed: null, ShapeGroup: null } ||
+            image.Width <= 0 ||
+            image.Height <= 0)
+        {
+            return;
+        }
+
+        var transform = scope.Transform;
+        if (Math.Abs(image.RotationDegrees) > 0.01)
+        {
+            var turn = Matrix3x2.CreateRotation(
+                (float) (image.RotationDegrees * Math.PI / 180),
+                new(image.X + image.Width / 2, image.Y + image.Height / 2));
+            transform = turn * transform;
+        }
+
+        pictures.Add(new(Transform(transform, image.X, image.Y, image.X + image.Width, image.Y + image.Height)));
     }
 
     // A placed row leaves out the cells a vertical merge continues (the restart cell's box covers them), so

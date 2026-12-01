@@ -32,7 +32,18 @@ public sealed record LayoutTable(int Index, int? ParentTable, int RowCount, int 
 /// </summary>
 public sealed record LayoutCellRef(int Table, int Row, int Column, int ColumnSpan, int RowSpan);
 
-public sealed record LayoutPage(int Number, double Width, double Height, IReadOnlyList<LayoutLine> Lines);
+/// <summary>
+/// One page. <see cref="Pictures"/> are the pictures drawn on it, in drawing order.
+/// </summary>
+public sealed record LayoutPage(int Number, double Width, double Height, IReadOnlyList<LayoutLine> Lines, IReadOnlyList<LayoutPicture> Pictures);
+
+/// <summary>
+/// A drawn picture: an image (raster, SVG or EMF), inline or floating, a chart, or an inline OLE preview
+/// or drawing group. <see cref="Box"/> holds it as drawn, after its own rotation and the groups around it.
+/// The preview of a floating OLE object (<c>w:object</c>) is not one: Morph draws its metafile as the
+/// shapes and text it composes into, which carry no trace of the picture they came from.
+/// </summary>
+public sealed record LayoutPicture(BoundingBox Box);
 
 /// <summary>
 /// One drawn line. <see cref="ParagraphIndex"/> indexes <see cref="LayoutDocument.Paragraphs"/>;
