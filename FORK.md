@@ -22,6 +22,12 @@ One deliberate exception: a fix to Morph's own tab layout (`src/Morph/Layout/Can
 `src/Morph.Layout.Tests/TabTests.cs` covers both. When syncing, drop the commit once upstream fixes the same cases (the tests then pass
 without it); on a conflict, take upstream's code and rerun the tests.
 
+A second one: a `w:u` without `w:val` (only a colour, as in `w:u w:color="000000"`) is no underline
+(`src/Morph/OpenXml/Parsing/DocumentParser.Runs.cs` and `DocumentParser.Styles.cs`). Word and LibreOffice
+draw no line for it; upstream underlined the whole run. `UnderlineWithoutValIsNoUnderline` in
+`src/Morph.Layout.Tests/StyleTests.cs` covers it. Same rule when syncing: drop the commit once upstream has
+the fix.
+
 ## Syncing with upstream
 
 A new branch on the upstream tag, with our commits cherry-picked onto it (1.33.2 was over 1,000
