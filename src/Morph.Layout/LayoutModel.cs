@@ -78,7 +78,9 @@ public enum LayoutStory
 /// <see cref="KeepNext"/>, <see cref="BorderAbove"/>, <see cref="BorderBelow"/> and <see cref="Alignment"/> are
 /// the paragraph's <c>w:keepNext</c>, visible top and bottom <c>w:pBdr</c> edges and <c>w:jc</c>, directly or
 /// through its style. <see cref="ListFormat"/> is the number format of <see cref="ListLabel"/>, null when
-/// there is none.
+/// there is none. <see cref="StyleName"/> is the <c>w:name</c> of the paragraph style (the default paragraph
+/// style when it names none): Word writes a built-in style's name in English ("heading 1", "Title") in every
+/// UI language, where <see cref="StyleId"/> is localized ("Kop1").
 /// </summary>
 public sealed record LayoutParagraph(
     int Index,
@@ -95,7 +97,8 @@ public sealed record LayoutParagraph(
     bool BorderAbove = false,
     bool BorderBelow = false,
     LayoutAlignment Alignment = LayoutAlignment.Left,
-    LayoutListFormat? ListFormat = null);
+    LayoutListFormat? ListFormat = null,
+    string? StyleName = null);
 
 /// <summary>A paragraph's horizontal alignment (<c>w:jc</c>).</summary>
 public enum LayoutAlignment
