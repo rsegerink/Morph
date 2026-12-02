@@ -28,6 +28,11 @@ draw no line for it; upstream underlined the whole run. `UnderlineWithoutValIsNo
 `src/Morph.Layout.Tests/StyleTests.cs` covers it. Same rule when syncing: drop the commit once upstream has
 the fix.
 
+A third one: an `w:abstractNum` with only a `w:numStyleLink` takes the levels of the abstractNum its numbering
+style points at (`src/Morph/OpenXml/Parsing/NumberingParser.cs`). Upstream gave such a list no levels, so it
+drew no labels and no hanging indent. `NumStyleLinkTakesTheLinkedLevels` in
+`src/Morph.Layout.Tests/ParagraphSignalTests.cs` covers it. Same rule when syncing.
+
 ## Syncing with upstream
 
 A new branch on the upstream tag, with our commits cherry-picked onto it (1.33.2 was over 1,000
