@@ -10,7 +10,7 @@ namespace Morph.Layout;
 /// hold the line. Glyphs then join into words, split at spaces, at gaps no character fills (a tab), and
 /// where the baseline shifts.
 /// </summary>
-sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dictionary<int, int> outlineLevels)
+sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dictionary<int, ParagraphStyles.SourceStyle> paragraphStyles)
 {
     // Two glyphs further apart than this without a character between them are a tab stop, not one word.
     const double tabGapPoints = 1;
@@ -753,6 +753,7 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
                 : WordArtStory(paragraph) is { } wordArt
                     ? (wordArt, true)
                     : (LayoutStory.Body, false);
+            var sourceStyle = paragraph.Source is { } source ? paragraphStyles.GetValueOrDefault(source) : default;
             paragraphs.Add(new(
                 index,
                 properties.StyleId ?? properties.ResolvedStyleId,
@@ -763,7 +764,7 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
                 story,
                 noteOf.GetValueOrDefault(paragraph),
                 textBox,
-                paragraph.Source is { } source && outlineLevels.TryGetValue(source, out var level) ? level : null,
+                sourceStyle.OutlineLevel,
                 properties.KeepNext,
                 properties.Borders?.Top.IsVisible ?? false,
                 properties.Borders?.Bottom.IsVisible ?? false,
@@ -784,7 +785,8 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
                         ListNumberFormat.LowerLetter => LayoutListFormat.LowerLetter,
                         _ => LayoutListFormat.Decimal
                     }
-                    : null));
+                    : null,
+                sourceStyle.StyleName));
         }
 
         return index;
