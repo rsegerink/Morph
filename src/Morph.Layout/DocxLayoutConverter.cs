@@ -17,8 +17,8 @@ public static class DocxLayoutConverter
     // Mirrors PdfDocumentConverter.ConvertToPdf and PdfRenderer.Render step for step; only the walk over
     // the laid-out tree is added, against the painter's own context so words resolve the drawn faces.
     // captureSources stamps each paragraph's w:p ordinal (LayoutParagraph.Source); layout never reads it.
-    // The package is opened here, as DocumentParser.Parse(Stream) would, so the outline levels the parser
-    // does not keep are read from the same tree before it parses.
+    // The package is opened here, as DocumentParser.Parse(Stream) would, so the outline levels and style names
+    // the parser does not keep are read from the same tree before it parses.
     public static DocxLayoutResult Convert(Stream docxStream, PdfExportOptions? options = null, Cancel cancel = default)
     {
         cancel.ThrowIfCancellationRequested();
@@ -27,9 +27,9 @@ public static class DocxLayoutConverter
         try
         {
             using var package = WordprocessingDocument.Open(normalized, false);
-            var outlineLevels = OutlineLevels.Of(package);
+            var paragraphStyles = ParagraphStyles.Of(package);
             var document = new DocumentParser(options.DefaultFont ?? DefaultFontSettings.CustomizedDefaultFont, captureSources: true, culture: options.Culture).Parse(package);
-            return Convert(document, outlineLevels, options, cancel);
+            return Convert(document, paragraphStyles, options, cancel);
         }
         finally
         {
@@ -40,7 +40,7 @@ public static class DocxLayoutConverter
         }
     }
 
-    static DocxLayoutResult Convert(ParsedDocument document, Dictionary<int, int> outlineLevels, PdfExportOptions options, Cancel cancel)
+    static DocxLayoutResult Convert(ParsedDocument document, Dictionary<int, ParagraphStyles.SourceStyle> paragraphStyles, PdfExportOptions options, Cancel cancel)
     {
         using var fontResolver = LayoutFonts.CreateResolver(options.FontDirectory, options.FontFallback);
         var measurer = new CanonicalParagraphMeasurer(LayoutFonts.ToDelegate(fontResolver), options.FontWidthScale, document.Compatibility, LayoutFonts.Covers(fontResolver));
@@ -62,7 +62,7 @@ public static class DocxLayoutConverter
 
         using var context = PdfPainter.NewContext(laidOut, document.Compatibility, options.FontWidthScale, options.FontFallback, options.FontDirectory);
         PdfPainter.Paint(laidOut, context, options.RasterizeWordArt, options.OnWarning, options.Pages, cancel, options.OnProgress);
-        var layout = new LayoutWalker(context, document, outlineLevels).Walk(laidOut, options.Pages);
+        var layout = new LayoutWalker(context, document, paragraphStyles).Walk(laidOut, options.Pages);
         var pdf = context.Document.Finish();
         return new(pdf, layout);
     }

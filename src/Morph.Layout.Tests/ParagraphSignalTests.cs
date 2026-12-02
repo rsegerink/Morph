@@ -78,4 +78,26 @@ public class ParagraphSignalTests
         await Assert.That(paragraphs.Select(_ => (_.ListLabel, _.ListFormat))).IsEquivalentTo(
             new (string?, LayoutListFormat?)[] { ("A.", LayoutListFormat.UpperLetter), ("B.", LayoutListFormat.UpperLetter) });
     }
+
+    // StyleName is the paragraph style's w:name: English for Word's built-in styles whatever the styleId
+    // ("Kop1" is "heading 1"), the template's own name for its own styles, the default style's without a pStyle.
+    [Test]
+    public async Task StyleNameIsTheStylesWName()
+    {
+        var paragraphs = TestDocx.Layout(
+            """
+            <w:p><w:pPr><w:pStyle w:val="Kop1"/></w:pPr><w:r><w:t>Kop</w:t></w:r></w:p>
+            <w:p><w:pPr><w:pStyle w:val="Artikeltekst"/></w:pPr><w:r><w:t>Tekst</w:t></w:r></w:p>
+            <w:p><w:r><w:t>Gewoon</w:t></w:r></w:p>
+            """,
+            styles:
+            """
+            <w:style w:type="paragraph" w:default="1" w:styleId="Standaard"><w:name w:val="Normal"/></w:style>
+            <w:style w:type="paragraph" w:styleId="Kop1"><w:name w:val="heading 1"/><w:basedOn w:val="Standaard"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style>
+            <w:style w:type="paragraph" w:customStyle="1" w:styleId="Artikeltekst"><w:name w:val="Artikel tekst"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style>
+            """).Paragraphs;
+
+        await Assert.That(paragraphs.Select(_ => (_.StyleId ?? "", _.StyleName ?? "", _.OutlineLevel ?? -1))).IsEquivalentTo(
+            [("Kop1", "heading 1", 0), ("Artikeltekst", "Artikel tekst", 0), ("Standaard", "Normal", -1)]);
+    }
 }

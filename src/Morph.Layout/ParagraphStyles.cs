@@ -3,16 +3,22 @@ using W = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace Morph.Layout;
 
-// The w:outlineLvl of every w:p that has one below 9 (body text), keyed by the paragraph's Source ordinal:
-// the paragraph's own, else its style's, else through the style's basedOn chain. A w:p without a
-// w:pStyle, or naming one the styles part lacks, takes the default paragraph style. A styleId defined
-// twice is its last definition, as in Word (DocumentParser.DropRedefinedStyles). DocumentParser keeps no
-// outline level, so it is read from the package here.
-static class OutlineLevels
+// What DocumentParser does not keep of a w:p's paragraph style, read from the package and keyed by the
+// paragraph's Source ordinal: its w:outlineLvl below 9 (body text) — the paragraph's own, else its
+// style's, else through the style's basedOn chain — and the style's w:name. A w:p without a w:pStyle, or
+// naming one the styles part lacks, takes the default paragraph style. A styleId defined twice is its
+// last definition, as in Word (DocumentParser.DropRedefinedStyles).
+//
+// The name tells Word's built-in styles apart from a template's own: Word writes a built-in style's
+// w:name in English ("heading 1", "Title") whatever the UI language, while its styleId is localized
+// ("Kop1", "berschrift1").
+static class ParagraphStyles
 {
     const int bodyText = 9;
 
-    public static Dictionary<int, int> Of(WordprocessingDocument package)
+    public readonly record struct SourceStyle(int? OutlineLevel, string? StyleName);
+
+    public static Dictionary<int, SourceStyle> Of(WordprocessingDocument package)
     {
         var styles = new Dictionary<string, W.Style>(StringComparer.Ordinal);
         W.Style? defaultStyle = null;
@@ -31,7 +37,7 @@ static class OutlineLevels
             }
         }
 
-        var levels = new Dictionary<int, int>();
+        var result = new Dictionary<int, SourceStyle>();
         foreach (var (paragraph, source) in SourceRuns.IndexAllParagraphs(SourceRuns.Stories(package)))
         {
             var properties = paragraph.ParagraphProperties;
@@ -40,13 +46,15 @@ static class OutlineLevels
                 ? named
                 : defaultStyle;
             var level = properties?.OutlineLevel?.Val?.Value ?? StyleLevel(style, styles);
-            if (level is >= 0 and < bodyText)
+            var name = style?.StyleName?.Val?.Value;
+            if (level is >= 0 and < bodyText ||
+                name != null)
             {
-                levels[source] = level.Value;
+                result[source] = new(level is >= 0 and < bodyText ? level : null, name);
             }
         }
 
-        return levels;
+        return result;
     }
 
     static int? StyleLevel(W.Style? style, Dictionary<string, W.Style> styles)
