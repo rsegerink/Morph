@@ -55,4 +55,27 @@ public class ParagraphSignalTests
         await Assert.That(paragraphs.Select(_ => (_.ListLabel, _.ListFormat))).IsEquivalentTo(
             new (string?, LayoutListFormat?)[] { (null, null), (null, null), ("•", LayoutListFormat.Bullet), ("I.", LayoutListFormat.UpperRoman) });
     }
+
+    // A list whose abstractNum only names a numbering style (w:numStyleLink) numbers with the levels of
+    // the abstractNum that style points at, as Word and LibreOffice do.
+    [Test]
+    public async Task NumStyleLinkTakesTheLinkedLevels()
+    {
+        var paragraphs = TestDocx.Layout(
+            """
+            <w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:t>Een</w:t></w:r></w:p>
+            <w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:t>Twee</w:t></w:r></w:p>
+            """,
+            styles: """<w:style w:type="numbering" w:customStyle="1" w:styleId="Lijststijl"><w:name w:val="Lijststijl"/><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr></w:style>""",
+            numbering:
+            """
+            <w:abstractNum w:abstractNumId="0"><w:styleLink w:val="Lijststijl"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="upperLetter"/><w:lvlText w:val="%1."/><w:pPr><w:ind w:left="567" w:hanging="567"/></w:pPr></w:lvl></w:abstractNum>
+            <w:abstractNum w:abstractNumId="1"><w:numStyleLink w:val="Lijststijl"/></w:abstractNum>
+            <w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>
+            <w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num>
+            """).Paragraphs;
+
+        await Assert.That(paragraphs.Select(_ => (_.ListLabel, _.ListFormat))).IsEquivalentTo(
+            new (string?, LayoutListFormat?)[] { ("A.", LayoutListFormat.UpperLetter), ("B.", LayoutListFormat.UpperLetter) });
+    }
 }
