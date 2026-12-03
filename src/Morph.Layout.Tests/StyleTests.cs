@@ -41,6 +41,22 @@ public class StyleTests
         ]);
     }
 
+    // A w:u with only a colour and no w:val draws no line in Word or LibreOffice, in a style
+    // (the default paragraph style here) and in a run alike.
+    [Test]
+    public async Task UnderlineWithoutValIsNoUnderline()
+    {
+        var layout = TestDocx.Layout(
+            """
+            <w:p><w:r><w:t>stijl</w:t></w:r><w:r><w:rPr><w:u w:color="000000"/></w:rPr><w:t xml:space="preserve"> run</w:t></w:r></w:p>
+            """,
+            styles: """<w:style w:type="paragraph" w:default="1" w:styleId="Standaard"><w:name w:val="Normal"/><w:rPr><w:u w:color="000000"/></w:rPr></w:style>""");
+
+        var words = layout.Pages.SelectMany(_ => _.Lines).SelectMany(_ => _.Words).ToList();
+        await Assert.That(words.Select(_ => _.Text)).IsEquivalentTo(["stijl", "run"]);
+        await Assert.That(words.SelectMany(_ => _.Styles).Any(_ => _.Underline)).IsFalse();
+    }
+
     // A superscript or subscript sits on its own baseline, so it is a word of its own, and its piece says
     // which it is.
     [Test]
