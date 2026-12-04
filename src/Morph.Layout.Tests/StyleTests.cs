@@ -108,4 +108,34 @@ public class StyleTests
 
         await Assert.That(wrong).IsEmpty();
     }
+
+    // Track Changes: Word prints an insertion underlined and a deletion struck through. Revision tells that
+    // markup apart from the text's own underline and strikethrough, for a move as for an insertion or deletion;
+    // deleted text is still laid out. A change of formatting alone is no revision.
+    [Test]
+    public async Task TrackedChangesAreRevisionsNotFormatting()
+    {
+        var words = TestDocx.Words(
+            """
+            <w:p><w:r><w:t xml:space="preserve">was </w:t></w:r>
+            <w:ins w:id="1" w:author="A" w:date="2026-01-01T00:00:00Z"><w:r><w:t xml:space="preserve">nieuw </w:t></w:r></w:ins>
+            <w:del w:id="2" w:author="A" w:date="2026-01-01T00:00:00Z"><w:r><w:delText xml:space="preserve">oud </w:delText></w:r></w:del>
+            <w:moveFrom w:id="3" w:author="A" w:date="2026-01-01T00:00:00Z"><w:r><w:delText xml:space="preserve">weg </w:delText></w:r></w:moveFrom>
+            <w:moveTo w:id="4" w:author="A" w:date="2026-01-01T00:00:00Z"><w:r><w:t xml:space="preserve">heen </w:t></w:r></w:moveTo>
+            <w:r><w:rPr><w:strike/></w:rPr><w:t xml:space="preserve">doorgehaald </w:t></w:r>
+            <w:r><w:rPr><w:b/><w:rPrChange w:id="5" w:author="A" w:date="2026-01-01T00:00:00Z"><w:rPr/></w:rPrChange></w:rPr><w:t>vet</w:t></w:r></w:p>
+            """);
+
+        await Assert.That(words.Select(_ => _.Text)).IsEquivalentTo(["was", "nieuw", "oud", "weg", "heen", "doorgehaald", "vet"]);
+        var revision = words.ToDictionary(_ => _.Text, _ => _.Styles.Single().Revision);
+        await Assert.That(revision["was"]).IsEqualTo(LayoutRevision.None);
+        await Assert.That(revision["nieuw"]).IsEqualTo(LayoutRevision.Inserted);
+        await Assert.That(revision["oud"]).IsEqualTo(LayoutRevision.Deleted);
+        await Assert.That(revision["weg"]).IsEqualTo(LayoutRevision.Deleted);
+        await Assert.That(revision["heen"]).IsEqualTo(LayoutRevision.Inserted);
+        await Assert.That(revision["doorgehaald"]).IsEqualTo(LayoutRevision.None);
+        await Assert.That(revision["vet"]).IsEqualTo(LayoutRevision.None);
+        await Assert.That(words.Single(_ => _.Text == "oud").Styles.Single().Strikethrough).IsTrue();
+        await Assert.That(words.Single(_ => _.Text == "doorgehaald").Styles.Single().Strikethrough).IsTrue();
+    }
 }

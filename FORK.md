@@ -11,6 +11,11 @@ Our additions live in their own projects (`src/Morph.Layout`) plus one `Internal
 line each in `src/Morph/Morph.csproj` and `src/Morph.Pdf/Morph.Pdf.csproj`, so upstream merges stay
 conflict-free.
 
+One small exception: `RunProperties.Revision` (`src/Morph/Parsing/RunProperties.cs`), set where a
+tracked insertion or deletion is marked up (`ApplyRevisionMark` in `src/Morph/OpenXml/Parsing/DocumentParser.Runs.cs`).
+Morph.Layout reads it for `LayoutStyleRun.Revision`, so consumers can tell Word's revision markup (underline,
+strikethrough) from the text's own formatting. `StyleTests.TrackedChangesAreRevisionsNotFormatting` covers it.
+
 ## Syncing with upstream
 
 A new branch on the upstream tag, with our commits cherry-picked onto it (1.33.2 was over 1,000

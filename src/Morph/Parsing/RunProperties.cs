@@ -43,6 +43,13 @@ sealed record RunProperties
     public bool IsRevisionMark { get; init; }
 
     /// <summary>
+    /// The tracked change the run is part of: an insertion (<c>w:ins</c>, <c>w:moveTo</c>) or a deletion
+    /// (<c>w:del</c>, <c>w:moveFrom</c>); null for a run in neither, including one whose formatting alone
+    /// changed. (Fork: read by Morph.Layout.)
+    /// </summary>
+    public TrackedChangeType? Revision { get; init; }
+
+    /// <summary>
     /// The id (<c>w:id</c>) of the comment whose range holds the run, the innermost where ranges nest;
     /// null outside every comment. Read only when the comment markup is drawn
     /// (<see cref="ExportOptions.ShowComments"/>), which highlights the range and ties its balloon

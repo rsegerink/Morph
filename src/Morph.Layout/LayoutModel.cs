@@ -163,6 +163,21 @@ public enum LayoutVerticalPosition
 /// <summary>
 /// A piece of a <see cref="LayoutWord"/> in one formatting: <see cref="Length"/> characters of its
 /// <see cref="LayoutWord.Text"/> from <see cref="Start"/>. <see cref="Underline"/> is any <c>w:u</c> but
-/// <c>none</c>; <see cref="Strikethrough"/> is <c>w:strike</c> or <c>w:dstrike</c>.
+/// <c>none</c>; <see cref="Strikethrough"/> is <c>w:strike</c> or <c>w:dstrike</c>. Both describe what is
+/// drawn: a tracked insertion is drawn underlined and a tracked deletion struck through, as Word prints them,
+/// so <see cref="Revision"/> tells such markup apart from the text's own formatting.
 /// </summary>
-public sealed record LayoutStyleRun(int Start, int Length, bool Bold, bool Italic, bool Underline, bool Strikethrough, LayoutVerticalPosition VerticalPosition);
+public sealed record LayoutStyleRun(int Start, int Length, bool Bold, bool Italic, bool Underline, bool Strikethrough, LayoutVerticalPosition VerticalPosition, LayoutRevision Revision = LayoutRevision.None);
+
+/// <summary>
+/// The tracked change (Track Changes) a piece of text is part of: <see cref="Inserted"/> for <c>w:ins</c>
+/// and the destination of a move (<c>w:moveTo</c>), <see cref="Deleted"/> for <c>w:del</c> and the source of
+/// a move (<c>w:moveFrom</c>). Deleted text is still laid out and drawn, struck through, as Word prints it.
+/// A change of formatting alone (<c>w:rPrChange</c>) is <see cref="None"/>.
+/// </summary>
+public enum LayoutRevision
+{
+    None,
+    Inserted,
+    Deleted
+}
