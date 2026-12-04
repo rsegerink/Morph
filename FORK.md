@@ -27,6 +27,15 @@ tracked insertion or deletion is marked up (`ApplyRevisionMark` in `src/Morph/Op
 Morph.Layout reads it for `LayoutStyleRun.Revision`, so consumers can tell Word's revision markup (underline,
 strikethrough) from the text's own formatting. `StyleTests.TrackedChangesAreRevisionsNotFormatting` covers it.
 
+A third exception: legacy VML text boxes. A `w:pict` holding a `v:textbox` with no DrawingML twin in an
+`mc:AlternateContent` is what Word 2007, or a later Word saving in compatibility mode, writes. Upstream dropped
+its text silently. The parser now reads such a box as a `FloatingTextBoxElement` (new file
+`src/Morph/OpenXml/Parsing/DocumentParser.VmlTextBoxes.cs`, hooked in after the OLE previews in
+`DocumentParser.Paragraphs.cs`). It is placed by the shape's CSS style through `OlePreviewParser`'s `Style`,
+`Length`, `Float` and `Fill`, which were made `internal` for this; without `position:absolute` it stands inline,
+as a DrawingML inline text box does. `VmlTextBoxTests` covers it. When syncing, take upstream's code if it
+starts reading VML text boxes itself, then drop this file and rerun the tests.
+
 ## Syncing with upstream
 
 A new branch on the upstream tag, with our commits cherry-picked onto it (1.33.2 was over 1,000
