@@ -396,6 +396,7 @@ sealed partial class DocumentParser(string? defaultFont = null, bool? useLetterP
 
         var scan = new BodyScan(body);
         commentedRuns = scan.CommentedRuns;
+        revisionAuthors = RevisionAuthors(doc);
         lastRenderedPageBreakCount = scan.LastRenderedPageBreaks;
         // Sources are counted across the body, the headers and footers, and the notes, the body first,
         // so that what an editor opens anywhere on a page can be found again in the markup.

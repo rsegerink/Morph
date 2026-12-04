@@ -1,4 +1,4 @@
-# All PDF export scenarios (333)
+# All PDF export scenarios (334)
 
 The Word reference render (left) beside each Morph PDF page rendered by PDFium (Verify.PDFium).
 
@@ -320,6 +320,7 @@ The Word reference render (left) beside each Morph PDF page rendered by PDFium (
 - [text_wrapping_break](#text_wrapping_break)
 - [three_columns](#three_columns)
 - [tracked_changes/01](#tracked_changes01)
+- [tracked_changes/02](#tracked_changes02)
 - [two_columns](#two_columns)
 - [underline_styles](#underline_styles)
 - [underline_text](#underline_text)
@@ -3911,6 +3912,16 @@ PDF: [Morph PDF](three_columns/pdf_result.verified.pdf)
 | <img src="tracked_changes/01/expected_0001.png" width="500"> | <img src="tracked_changes/01/pdf_result%23page_0001.verified.png" width="500"> |
 
 PDF: [Morph PDF](tracked_changes/01/pdf_result.verified.pdf)
+
+
+## tracked_changes/02
+
+| Expected (Word) | Morph PDF |
+| --- | --- |
+| **Page 1**&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | **Page 1. ErrorMetric: 0.0347 · SSIM: 0.9508** |
+| <img src="tracked_changes/02/expected_0001.png" width="500"> | <img src="tracked_changes/02/pdf_result%23page_0001.verified.png" width="500"> |
+
+PDF: [Morph PDF](tracked_changes/02/pdf_result.verified.pdf)
 
 
 ## two_columns

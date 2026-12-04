@@ -1,4 +1,4 @@
-# All HTML export scenarios (333)
+# All HTML export scenarios (334)
 
 The Word reference render (left) beside the HTML exporter's output, rendered to PNG via the headless-browser screenshot pipeline.
 
@@ -320,6 +320,7 @@ The Word reference render (left) beside the HTML exporter's output, rendered to 
 - [text_wrapping_break](#text_wrapping_break)
 - [three_columns](#three_columns)
 - [tracked_changes/01](#tracked_changes01)
+- [tracked_changes/02](#tracked_changes02)
 - [two_columns](#two_columns)
 - [underline_styles](#underline_styles)
 - [underline_text](#underline_text)
@@ -2230,6 +2231,12 @@ The Word reference render (left) beside the HTML exporter's output, rendered to 
 | Expected (Word) | Morph HTML |
 | --- | --- |
 | <img src="tracked_changes/01/expected_0001.png" width="500"> | <img src="tracked_changes/01/html_result.verified.png" width="500"> |
+
+## tracked_changes/02
+
+| Expected (Word) | Morph HTML |
+| --- | --- |
+| <img src="tracked_changes/02/expected_0001.png" width="500"> | <img src="tracked_changes/02/html_result.verified.png" width="500"> |
 
 ## two_columns
 

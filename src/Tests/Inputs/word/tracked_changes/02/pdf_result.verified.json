@@ -1,0 +1,28 @@
+﻿{
+  "target": {
+    "Document": {
+      "Creator": "Morph"
+    },
+    "PageCount": 1,
+    "Pages": [
+      {
+        "Number": 1,
+        "Info": {
+          "Width": 595.2999877929688,
+          "Height": 841.9000244140625
+        },
+        "Text": "Revisiekleuren per auteur\nVolgorde in de tekst: Zeta, Alfa, Mike, Bravo, Yankee, Charlie, Xray, Delta, Whiskey, Echo.\nData aflopend: Zeta het laatst.\n1. Zeta: ingevoegd en verwijderd.\n2. Alfa: ingevoegd en verwijderd.\n3. Mike: ingevoegd en verwijderd.\n4. Bravo: ingevoegd en verwijderd.\n5. Yankee: ingevoegd en verwijderd.\n6. Charlie: ingevoegd en verwijderd.\n7. Xray: ingevoegd en verwijderd.\n8. Delta: ingevoegd en verwijderd.\n9. Whiskey: ingevoegd en verwijderd.\n10. Echo: ingevoegd en verwijderd.\nAlfa nogmaals, onderaan: ingevoegd.\nMike verplaatst deze zin.\nTussenzin.\nMike verplaatst deze zin."
+      }
+    ]
+  },
+  "PageDiffs": [
+    {
+      "Page": 1,
+      "ErrorMetric": 0.0347,
+      "Ssim": 0.9508,
+      "ExpectedFile": "expected_0001.png",
+      "VerifiedFile": "pdf_result#page_0001.verified.png",
+      "ReceivedFile": "pdf_result#page_0001.received.png"
+    }
+  ]
+}

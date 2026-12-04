@@ -1,4 +1,4 @@
-# All scenarios (333)
+# All scenarios (334)
 
 <details>
 <summary>Contents</summary>
@@ -318,6 +318,7 @@
 - [text_wrapping_break](#text_wrapping_break)
 - [three_columns](#three_columns)
 - [tracked_changes/01](#tracked_changes01)
+- [tracked_changes/02](#tracked_changes02)
 - [two_columns](#two_columns)
 - [underline_styles](#underline_styles)
 - [underline_text](#underline_text)
@@ -3645,6 +3646,13 @@ Before this fixture Morph read neither element and packed every row's cells from
 | --- | --- | --- |
 | **Page 1**&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | **Page 1. ErrorMetric: 0.0014 · SSIM: 0.9989** | **Page 1. ErrorMetric: 0.0013 · SSIM: 0.9990** |
 | <img src="tracked_changes/01/expected_0001.png" width="500"> | <img src="tracked_changes/01/skia_result%23page_0001.verified.png" width="500"> | <img src="tracked_changes/01/imagesharp_result%23page_0001.verified.png" width="500"> |
+
+## tracked_changes/02
+
+| Expected (Word) | Skia | ImageSharp |
+| --- | --- | --- |
+| **Page 1**&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | **Page 1. ErrorMetric: 0.0319 · SSIM: 0.9489** | **Page 1. ErrorMetric: 0.0326 · SSIM: 0.9506** |
+| <img src="tracked_changes/02/expected_0001.png" width="500"> | <img src="tracked_changes/02/skia_result%23page_0001.verified.png" width="500"> | <img src="tracked_changes/02/imagesharp_result%23page_0001.verified.png" width="500"> |
 
 ## two_columns
 
