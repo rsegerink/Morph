@@ -1,13 +1,13 @@
 # rsegerink/Morph fork
 
-This fork tracks [Papyrine/Morph](https://github.com/Papyrine/Morph) for BladPluizer. Our own changes never go upstream.
+This fork tracks [Papyrine/Morph](https://github.com/Papyrine/Morph) for BladPluizer. The fork's own changes never go upstream.
 
 ```
-origin   = https://github.com/rsegerink/Morph.git   (our fork)
+origin   = https://github.com/rsegerink/Morph.git   (the fork)
 upstream = https://github.com/Papyrine/Morph.git    (fetch only; push URL disabled)
 ```
 
-Our additions live in their own projects (`src/Morph.Layout`) plus one `InternalsVisibleTo`
+The fork's additions live in their own projects (`src/Morph.Layout`) plus one `InternalsVisibleTo`
 line each in `src/Morph/Morph.csproj` and `src/Morph.Pdf/Morph.Pdf.csproj`, so upstream merges stay
 conflict-free.
 
@@ -16,10 +16,18 @@ tracked insertion or deletion is marked up (`ApplyRevisionMark` in `src/Morph/Op
 Morph.Layout reads it for `LayoutStyleRun.Revision`, so consumers can tell Word's revision markup (underline,
 strikethrough) from the text's own formatting. `StyleTests.TrackedChangesAreRevisionsNotFormatting` covers it.
 
+The same file draws tracked changes as Word for Microsoft 365 does. Upstream drew every author in Word's first
+revision colour. The fork gives each author the next colour of Word's 20-colour palette at their first tracked
+change: insertion, deletion, move or formatting change alike. The palette starts over past twenty authors. Authors
+in the body are counted first, then those in headers, footers and notes. Moved text is green (`2C6234`) whoever
+moved it: double struck where it left, double underlined where it landed. A document with a single author looks
+as it did upstream. The colours were measured from Word's own PDFs. `RevisionColorTests` and the Word reference
+`src/Tests/Inputs/word/tracked_changes/02` (ten authors and a move) cover it.
+
 ## Syncing with upstream
 
-A new branch on the upstream tag, with our commits cherry-picked onto it (1.33.2 was over 1,000
-commits ahead of 1.23.3; a merge would bury our few commits in that history):
+A new branch on the upstream tag, with the fork's commits cherry-picked onto it (1.33.2 was over 1,000
+commits ahead of 1.23.3; a merge would bury the fork's few commits in that history):
 
 ```
 git fetch upstream --tags
@@ -52,9 +60,9 @@ MORPH_LAYOUT_CORPUS=<docx dir> dotnet <dir>/bin/Morph.Layout.Tests/release/Morph
 
 ## Packaging for BladPluizer
 
-`src/Morph.Layout/pack.sh` packs `Morph.Layout` as `<Version>-dev.<timestamp>`, pushes it to our private
+`src/Morph.Layout/pack.sh` packs `Morph.Layout` as `<Version>-dev.<timestamp>`, pushes it to the private
 GitHub Packages feed (`https://nuget.pkg.github.com/rsegerink/index.json`, source name `github`) and prints
-that version. The token for that source sits in your own NuGet config on each machine, not in a repo. The package carries this fork's `Morph.dll` and
+that version. The token for that source sits in the local NuGet config on each machine, not in a repo. The package carries this fork's `Morph.dll` and
 `Morph.Pdf.dll` itself (Morph.Layout reads their internals, so the nuget.org `Morph` packages will not
 do) and depends on AngleSharp, DocumentFormat.OpenXml and Krilla directly. BladPluizer pins the exact
 version in its `Directory.Packages.props`.
