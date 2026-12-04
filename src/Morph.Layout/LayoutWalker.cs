@@ -656,6 +656,12 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
                 VerticalRunAlignment.Superscript => LayoutVerticalPosition.Superscript,
                 VerticalRunAlignment.Subscript => LayoutVerticalPosition.Subscript,
                 _ => LayoutVerticalPosition.Baseline
+            },
+            properties.Revision switch
+            {
+                TrackedChangeType.Insertion => LayoutRevision.Inserted,
+                TrackedChangeType.Deletion => LayoutRevision.Deleted,
+                _ => LayoutRevision.None
             });
         if (styles.Count > 0 &&
             styles[^1] is var last &&
