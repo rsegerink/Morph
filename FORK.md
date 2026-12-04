@@ -22,6 +22,11 @@ One deliberate exception: a fix to Morph's own tab layout (`src/Morph/Layout/Can
 `src/Morph.Layout.Tests/TabTests.cs` covers both. When syncing, drop the commit once upstream fixes the same cases (the tests then pass
 without it); on a conflict, take upstream's code and rerun the tests.
 
+A second small exception: `RunProperties.Revision` (`src/Morph/Parsing/RunProperties.cs`), set where a
+tracked insertion or deletion is marked up (`ApplyRevisionMark` in `src/Morph/OpenXml/Parsing/DocumentParser.Runs.cs`).
+Morph.Layout reads it for `LayoutStyleRun.Revision`, so consumers can tell Word's revision markup (underline,
+strikethrough) from the text's own formatting. `StyleTests.TrackedChangesAreRevisionsNotFormatting` covers it.
+
 ## Syncing with upstream
 
 A new branch on the upstream tag, with our commits cherry-picked onto it (1.33.2 was over 1,000
