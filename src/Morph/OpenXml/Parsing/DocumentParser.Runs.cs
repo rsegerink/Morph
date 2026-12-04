@@ -435,38 +435,107 @@ sealed partial class DocumentParser
         return target;
     }
 
-    // Word's revision colour for a single author, sampled from its own render of
-    // tracked_changes/01 at 150 DPI: (209, 52, 56). Word cycles a palette per author; only the
-    // first is modelled, which covers every corpus document (one carries tracked changes at all).
-    const string revisionColorHex = "D13438";
+    // Word's revision colours per author (Word for Microsoft 365, sampled from its PDFs of documents with
+    // up to 26 authors; fork). An author takes the next colour at their first tracked change in the
+    // document — an insertion, deletion, move or formatting change alike — the body's first, then the
+    // headers', footers' and notes'; past the twentieth the palette starts over. So a document with a
+    // single author draws in the first, (209, 52, 56), as upstream did.
+    static readonly string[] revisionPalette =
+    [
+        "D13438", "0078D4", "5C2E91", "498205", "CC3595", "7160E8", "038387", "6D5700", "CF0F1F", "4E6AED",
+        "B146C2", "394146", "0B6A0B", "CA5010", "750B1C", "5D5A58", "881798", "69797E", "005B70", "8E562E"
+    ];
+
+    // Word's colour for moved text, whoever moved it (Word for Microsoft 365, sampled from its PDF of a
+    // document with a w:moveFrom/w:moveTo pair: (44, 98, 52)). Fork.
+    const string moveColorHex = "2C6234";
+
+    // Each tracked change's author, by the palette slot their first change takes (see revisionPalette).
+    Dictionary<string, int>? revisionAuthors;
+
+    static Dictionary<string, int> RevisionAuthors(WordprocessingDocument document)
+    {
+        var authors = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (document.MainDocumentPart is not { } main)
+        {
+            return authors;
+        }
+
+        IEnumerable<OpenXmlPartRootElement?> stories =
+        [
+            main.Document,
+            ..main.HeaderParts.Select(static _ => (OpenXmlPartRootElement?) _.Header),
+            ..main.FooterParts.Select(static _ => (OpenXmlPartRootElement?) _.Footer),
+            main.FootnotesPart?.Footnotes,
+            main.EndnotesPart?.Endnotes
+        ];
+        foreach (var story in stories)
+        {
+            if (story == null)
+            {
+                continue;
+            }
+
+            foreach (var element in story.Descendants())
+            {
+                if (element.NamespaceUri == wordNamespace &&
+                    trackedChangeElements.Contains(element.LocalName) &&
+                    element.AttributeValue("author") is { } author &&
+                    !authors.ContainsKey(author))
+                {
+                    authors[author] = authors.Count;
+                }
+            }
+        }
+
+        return authors;
+    }
+
+    const string wordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+
+    // The WordprocessingML elements that record a tracked change and its author.
+    static readonly HashSet<string> trackedChangeElements =
+    [
+        "ins", "del", "moveFrom", "moveTo", "rPrChange", "pPrChange", "sectPrChange", "numberingChange",
+        "tblPrChange", "tblPrExChange", "tblGridChange", "trPrChange", "tcPrChange", "cellIns", "cellDel", "cellMerge"
+    ];
+
+    string RevisionColor(string? author) =>
+        revisionPalette[(author != null && revisionAuthors?.TryGetValue(author, out var slot) == true ? slot : 0) % revisionPalette.Length];
 
     // Which tracked-change mark a run carries, if any.
     enum RevisionMark
     {
         None,
         Inserted,
-        Deleted
+        Deleted,
+        MovedFrom,
+        MovedTo
     }
 
     // The mark a run takes is read off the markup around it, not off how the parser came to it: runs are
     // reached through a content control, a hyperlink or a field as often as through the paragraph, and
     // a revision wraps them just the same inside any of those. The nearest revision is the one that
-    // counts — text one reviewer inserted and another deleted is drawn deleted. A text box's runs stop
-    // at their own paragraph, so a box anchored in revised text is not itself revised.
-    static RevisionMark RevisionOf(OoxmlRun run)
+    // counts — text one reviewer inserted and another deleted is drawn deleted, in the deleter's colour.
+    // A text box's runs stop at their own paragraph, so a box anchored in revised text is not itself revised.
+    static (RevisionMark Mark, string? Author) RevisionOf(OoxmlRun run)
     {
         for (var parent = run.Parent; parent != null && parent is not Paragraph; parent = parent.Parent)
         {
             switch (parent)
             {
-                case DeletedRun or MoveFromRun:
-                    return RevisionMark.Deleted;
-                case InsertedRun or MoveToRun:
-                    return RevisionMark.Inserted;
+                case DeletedRun deleted:
+                    return (RevisionMark.Deleted, deleted.Author?.Value);
+                case MoveFromRun movedFrom:
+                    return (RevisionMark.MovedFrom, movedFrom.Author?.Value);
+                case InsertedRun inserted:
+                    return (RevisionMark.Inserted, inserted.Author?.Value);
+                case MoveToRun movedTo:
+                    return (RevisionMark.MovedTo, movedTo.Author?.Value);
             }
         }
 
-        return RevisionMark.None;
+        return (RevisionMark.None, null);
     }
 
     // The runs inside a revision or a hyperlink, through any revisions nested in it: a deletion inside
@@ -516,24 +585,41 @@ sealed partial class DocumentParser
             }
             : properties;
 
-    // An insertion is underlined and a deletion struck through, both recoloured. Layered over the
+    // An insertion is underlined and a deletion struck through, both in their author's colour. Layered over the
     // run's own properties so its font, size and weight survive.
-    static RunProperties ApplyRevisionMark(RunProperties properties, RevisionMark mark) =>
-        mark switch
+    RunProperties ApplyRevisionMark(RunProperties properties, (RevisionMark Mark, string? Author) revision) =>
+        revision.Mark switch
         {
             RevisionMark.Inserted => properties with
             {
-                ColorHex = revisionColorHex,
+                ColorHex = RevisionColor(revision.Author),
                 Underline = true,
                 IsRevisionMark = true,
                 Revision = TrackedChangeType.Insertion
             },
             RevisionMark.Deleted => properties with
             {
-                ColorHex = revisionColorHex,
+                ColorHex = RevisionColor(revision.Author),
                 Strikethrough = true,
                 IsRevisionMark = true,
                 Revision = TrackedChangeType.Deletion
+            },
+            // Moved text, as Word draws it: green, double struck where it left, double underlined where
+            // it landed (fork). For Morph.Layout it is still a deletion and an insertion.
+            RevisionMark.MovedFrom => properties with
+            {
+                ColorHex = moveColorHex,
+                DoubleStrikethrough = true,
+                IsRevisionMark = true,
+                Revision = TrackedChangeType.Deletion
+            },
+            RevisionMark.MovedTo => properties with
+            {
+                ColorHex = moveColorHex,
+                Underline = true,
+                UnderlineStyle = UnderlineStyle.Double,
+                IsRevisionMark = true,
+                Revision = TrackedChangeType.Insertion
             },
             _ => properties
         };

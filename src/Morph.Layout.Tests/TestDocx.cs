@@ -11,7 +11,10 @@ static class TestDocx
     public static List<LayoutWord> Words(string body, int defaultTabStop = 720) =>
         Layout(body, defaultTabStop).Pages.SelectMany(_ => _.Lines).SelectMany(_ => _.Words).ToList();
 
-    public static LayoutDocument Layout(string body, int defaultTabStop = 720, string? styles = null, string? numbering = null)
+    public static LayoutDocument Layout(string body, int defaultTabStop = 720, string? styles = null, string? numbering = null) =>
+        Convert(body, defaultTabStop, styles, numbering).Layout;
+
+    public static DocxLayoutResult Convert(string body, int defaultTabStop = 720, string? styles = null, string? numbering = null)
     {
         using var stream = new MemoryStream();
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
@@ -77,6 +80,6 @@ static class TestDocx
         }
 
         stream.Position = 0;
-        return DocxLayoutConverter.Convert(stream).Layout;
+        return DocxLayoutConverter.Convert(stream);
     }
 }
