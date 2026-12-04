@@ -321,6 +321,7 @@ The Word reference render (left) beside the Markdown exporter's output, rendered
 - [text_wrapping_break](#text_wrapping_break)
 - [three_columns](#three_columns)
 - [tracked_changes/01](#tracked_changes01)
+- [tracked_changes/02](#tracked_changes02)
 - [two_columns](#two_columns)
 - [underline_styles](#underline_styles)
 - [underline_text](#underline_text)
@@ -2237,6 +2238,12 @@ The Word reference render (left) beside the Markdown exporter's output, rendered
 | Expected (Word) | Morph Markdown |
 | --- | --- |
 | <img src="tracked_changes/01/expected_0001.png" width="500"> | <img src="tracked_changes/01/md_result.verified.png" width="500"> |
+
+## tracked_changes/02
+
+| Expected (Word) | Morph Markdown |
+| --- | --- |
+| <img src="tracked_changes/02/expected_0001.png" width="500"> | <img src="tracked_changes/02/md_result.verified.png" width="500"> |
 
 ## two_columns
 

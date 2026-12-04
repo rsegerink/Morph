@@ -436,6 +436,8 @@ sealed partial class DocumentParser(string? defaultFont = null, bool? useLetterP
         var mainPart = doc.MainDocumentPart
                        ?? throw new InvalidOperationException("Document has no main part");
 
+        // Each author's colour (fork), read before a streamed parse opens the body.
+        revisionAuthors = RevisionAuthors(doc);
         using var loader = streamed ? new PartLoader() : null;
         var readOutline = loader == null ? null : BodyOutline.Read(mainPart, loader, cancel);
         using var reader = loader == null ? null : new BodyReader(mainPart, loader, BodyStretchBytes);

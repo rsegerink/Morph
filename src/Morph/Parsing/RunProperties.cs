@@ -69,6 +69,9 @@ sealed record RunProperties
             ColorHex = Unmarked.ColorHex,
             Underline = Unmarked.Underline,
             Strikethrough = Unmarked.Strikethrough,
+            // A move's double strike and double underline (fork).
+            DoubleStrikethrough = Unmarked.DoubleStrikethrough,
+            UnderlineStyle = Unmarked.UnderlineStyle,
             Unmarked = null
         };
     }
