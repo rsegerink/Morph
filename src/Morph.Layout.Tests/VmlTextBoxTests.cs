@@ -30,6 +30,25 @@ public class VmlTextBoxTests
         await Assert.That(word.Box.Y).IsGreaterThan(72 + 200);
     }
 
+    // In two columns a box with no mso-position-horizontal-relative is placed from the left edge of the
+    // column its anchor paragraph is in, as Word does, not from the page margin. Column 2 starts at
+    // 72 + (451.3 - 36) / 2 + 36 = 315.65.
+    [Test]
+    public async Task FloatingBoxInTheSecondColumnIsPlacedFromThatColumn()
+    {
+        var layout = TestDocx.Layout(
+            $"""
+            <w:p><w:r><w:t>Links</w:t></w:r></w:p>
+            <w:p><w:r><w:br w:type="column"/></w:r><w:r><w:t>Rechts</w:t></w:r><w:r><w:pict>{Box("position:absolute;margin-left:50pt;margin-top:100pt;width:100pt;height:40pt;z-index:1", "Vakinhoud")}</w:pict></w:r></w:p>
+            <w:p><w:pPr><w:sectPr><w:type w:val="continuous"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/><w:cols w:num="2" w:space="720"/></w:sectPr></w:pPr></w:p>
+            """);
+
+        var words = Words(layout).Select(_ => _.Word).ToList();
+        var right = words.Single(_ => _.Text == "Rechts");
+        await Assert.That(right.Box.X).IsEqualTo(315.65).Within(0.5);
+        await Assert.That(words.Single(_ => _.Text == "Vakinhoud").Box.X).IsEqualTo(315.65 + 50 + 7.2).Within(0.5);
+    }
+
     // Without position:absolute the box stands in the flow, below the text ahead of it.
     [Test]
     public async Task InlineBoxStandsInTheFlow()

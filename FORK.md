@@ -24,6 +24,13 @@ moved it: double struck where it left, double underlined where it landed. A docu
 as it did upstream. The colours were measured from Word's own PDFs. `RevisionColorTests` and the Word reference
 `src/Tests/Inputs/word/tracked_changes/02` (ten authors and a move) cover it.
 
+Another exception: `FloatX` in `src/Morph/Layout/Fragmenter.cs` places a body float anchored to the column (or a
+character) from the left of the column its anchor paragraph is in, as Word does. Upstream placed it from the
+page margin, so in a multi-column section a text box, picture, shape or chart anchored in the second column
+landed in the first. With one column the column is the content box, so nothing else moves; upstream's 334 Word
+test documents lay out identically. `VmlTextBoxTests.FloatingBoxInTheSecondColumnIsPlacedFromThatColumn`
+covers it.
+
 ## Syncing with upstream
 
 A new branch on the upstream tag, with the fork's commits cherry-picked onto it (1.33.2 was over 1,000
