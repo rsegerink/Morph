@@ -1187,6 +1187,9 @@ static class HtmlExporter
                 case WordArtElement wordArt:
                     WriteInlineWordArt(wordArt, depth);
                     break;
+                case FloatingWordArtElement {IsWatermark: true}:
+                    // Word's watermark: page decoration the HTML export leaves out.
+                    break;
                 case FloatingWordArtElement floatingWordArt:
                     WriteFloatingWordArt(floatingWordArt, depth);
                     break;
@@ -3465,7 +3468,7 @@ static class HtmlExporter
                     WriteElements(textBox.Content, 0);
                     builder.Append("</div>\n");
                 }
-                else if (element is FloatingWordArtElement wordArt)
+                else if (element is FloatingWordArtElement {IsWatermark: false} wordArt)
                 {
                     var wordArtStyle = $"position: absolute; left: {Length(wordArt.HorizontalPositionPoints)}; top: {Length(wordArt.VerticalPositionPoints)}; z-index: {(wordArt.BehindText ? "-1" : "1")}";
                     AppendWordArtParagraph(wordArt, wordArtStyle);

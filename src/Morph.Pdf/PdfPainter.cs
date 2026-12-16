@@ -145,7 +145,7 @@ static class PdfPainter
                 PaintBorder(context, surface, border);
                 break;
             case PlacedRotatedGroup group:
-                PaintRotatedGroup(context, surface, group);
+                PaintRotatedGroup(context, surface, group, rasterizeWordArt, onWarning);
                 break;
             case PlacedClipGroup clip:
                 PaintClipGroup(context, surface, clip, rasterizeWordArt, onWarning);
@@ -177,12 +177,12 @@ static class PdfPainter
     }
 
     // See SkiaPainter.PaintRotatedGroup.
-    static void PaintRotatedGroup(PdfRenderContext context, Surface surface, PlacedRotatedGroup group)
+    static void PaintRotatedGroup(PdfRenderContext context, Surface surface, PlacedRotatedGroup group, bool rasterizeWordArt, Action<ExportWarning>? onWarning)
     {
         using var layer = PdfShapeDrawing.RotateAt(surface, group.RotationDegrees, group.X + group.Width / 2, group.Y + group.Height / 2);
         foreach (var item in group.Items)
         {
-            PaintItem(context, surface, item);
+            PaintItem(context, surface, item, rasterizeWordArt, onWarning);
         }
     }
 
@@ -205,8 +205,14 @@ static class PdfPainter
 
         if (WordArtRasterizerFactory.TryGet() is not { } rasterizer)
         {
-            onWarning?.Invoke(new(WarningKind.UnsupportedElement,
-                "WordArt could not be drawn in the PDF: no raster backend (Morph.Skia or Morph.ImageSharp) is loaded."));
+            // No raster backend (Morph.Layout ships none): the text's outline is drawn as vector paths,
+            // its effects left out.
+            if (!PdfWordArtDrawing.Draw(context, surface, wordArt, onWarning))
+            {
+                onWarning?.Invoke(new(WarningKind.UnsupportedElement,
+                    "WordArt could not be drawn in the PDF: no raster backend (Morph.Skia or Morph.ImageSharp) is loaded and its face has no glyph outlines."));
+            }
+
             return;
         }
 
@@ -239,7 +245,7 @@ static class PdfPainter
         }
 
         var pad = WordArtRasterPage.Padding(wordArt.Visual);
-        PdfPicture.Of(context.GetImage(png))?.Draw(surface, wordArt.X - pad, wordArt.Y - pad, wordArt.Width + 2 * pad, wordArt.Height + 2 * pad);
+        PdfPicture.Of(context.GetImage(png, opacity: wordArt.Opacity))?.Draw(surface, wordArt.X - pad, wordArt.Y - pad, wordArt.Width + 2 * pad, wordArt.Height + 2 * pad);
     }
 
     static void PaintLine(PdfRenderContext context, Surface surface, PlacedLine line)
