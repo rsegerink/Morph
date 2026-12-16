@@ -96,7 +96,8 @@ public class RevisionMarkTests
             return run.Text;
         }
 
-        if (properties.Strikethrough)
+        // A deletion is struck once, moved-away text twice (fork): both are drawn deleted.
+        if (properties.Revision == TrackedChangeType.Deletion)
         {
             return $"-{run.Text}";
         }
