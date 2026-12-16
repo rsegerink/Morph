@@ -1,4 +1,4 @@
-# All HTML export scenarios (334)
+# All HTML export scenarios (335)
 
 The Word reference render (left) beside the HTML exporter's output, rendered to PNG via the headless-browser screenshot pipeline.
 
@@ -324,6 +324,7 @@ The Word reference render (left) beside the HTML exporter's output, rendered to 
 - [two_columns](#two_columns)
 - [underline_styles](#underline_styles)
 - [underline_text](#underline_text)
+- [watermark_concept](#watermark_concept)
 - [wedding/01](#wedding01)
 - [wedding/02](#wedding02)
 - [wedding/03](#wedding03)
@@ -2255,6 +2256,12 @@ The Word reference render (left) beside the HTML exporter's output, rendered to 
 | Expected (Word) | Morph HTML |
 | --- | --- |
 | <img src="underline_text/expected_0001.png" width="500"> | <img src="underline_text/html_result.verified.png" width="500"> |
+
+## watermark_concept
+
+| Expected (Word) | Morph HTML |
+| --- | --- |
+| <img src="watermark_concept/expected_0001.png" width="500"><br><img src="watermark_concept/expected_0002.png" width="500"><br><img src="watermark_concept/expected_0003.png" width="500"><br><img src="watermark_concept/expected_0004.png" width="500"><br><img src="watermark_concept/expected_0005.png" width="500"><br><img src="watermark_concept/expected_0006.png" width="500"> | <img src="watermark_concept/html_result.verified.png" width="500"> |
 
 ## wedding/01
 
