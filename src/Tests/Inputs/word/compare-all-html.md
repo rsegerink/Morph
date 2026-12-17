@@ -1,4 +1,4 @@
-# All HTML export scenarios (334)
+# All HTML export scenarios (335)
 
 The Word reference render (left) beside the HTML exporter's output, rendered to PNG via the headless-browser screenshot pipeline.
 

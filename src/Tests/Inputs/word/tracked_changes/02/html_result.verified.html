@@ -2,9 +2,14 @@
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-body { font-family: Calibri, sans-serif; font-size: 11pt; line-height: 1.08; margin: 0; color: #000; }
+body { font-family: Calibri, sans-serif; font-size: 11pt; line-height: 1.08; margin: 0; color: #000; font-kerning: none; }
 p { margin: 0 0 8pt; }
+/* A code block's runs carry the face Word set them in; the block keeps a paragraph's margin
+   and wraps as one does, rather than the browser's monospace and 1em margins. */
+pre.code { margin: 0 0 8pt; font: inherit; white-space: pre-wrap; }
+pre.code code { font: inherit; }
 /* Sizes only. Word's BUILT-IN Heading 4/6 are italic, but the document's own style decides:
    an italic one reaches us as italic runs, which emit <em>. Asserting it here instead
    forced italic onto every h4/h6 whose style is upright — of the 12 corpus scenarios using
@@ -35,21 +40,21 @@ footer.doc-footer { border-top: 0.75pt solid #a0a0a0; margin: 12pt 0 0; padding:
 </style>
 </head>
 <body style="font-family: Aptos, sans-serif; max-width: 451.3pt; padding: 72pt">
-<p style="text-align: center; line-height: 1.16"><span style="font-size: 12pt;"><strong>Revisiekleuren per auteur</strong></span></p>
-<p style="line-height: 1.16"><span style="font-size: 12pt;">Volgorde in de tekst: Zeta, Alfa, Mike, Bravo, Yankee, Charlie, Xray, Delta, Whiskey, Echo. Data aflopend: Zeta het laatst.</span></p>
-<p style="line-height: 1.16"><span style="font-size: 12pt;">1. Zeta: </span><span style="color: #d13438; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-size: 12pt;"> en </span><span style="color: #d13438; font-size: 12pt;"><s>verwijderd</s></span><span style="font-size: 12pt;">.</span></p>
-<p style="line-height: 1.16"><span style="font-size: 12pt;">2. Alfa: </span><span style="color: #0078d4; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-size: 12pt;"> en </span><span style="color: #0078d4; font-size: 12pt;"><s>verwijderd</s></span><span style="font-size: 12pt;">.</span></p>
-<p style="line-height: 1.16"><span style="font-size: 12pt;">3. Mike: </span><span style="color: #5c2e91; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-size: 12pt;"> en </span><span style="color: #5c2e91; font-size: 12pt;"><s>verwijderd</s></span><span style="font-size: 12pt;">.</span></p>
-<p style="line-height: 1.16"><span style="font-size: 12pt;">4. Bravo: </span><span style="color: #498205; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-size: 12pt;"> en </span><span style="color: #498205; font-size: 12pt;"><s>verwijderd</s></span><span style="font-size: 12pt;">.</span></p>
-<p style="line-height: 1.16"><span style="font-size: 12pt;">5. Yankee: </span><span style="color: #cc3595; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-size: 12pt;"> en </span><span style="color: #cc3595; font-size: 12pt;"><s>verwijderd</s></span><span style="font-size: 12pt;">.</span></p>
-<p style="line-height: 1.16"><span style="font-size: 12pt;">6. Charlie: </span><span style="color: #7160e8; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-size: 12pt;"> en </span><span style="color: #7160e8; font-size: 12pt;"><s>verwijderd</s></span><span style="font-size: 12pt;">.</span></p>
-<p style="line-height: 1.16"><span style="font-size: 12pt;">7. Xray: </span><span style="color: #038387; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-size: 12pt;"> en </span><span style="color: #038387; font-size: 12pt;"><s>verwijderd</s></span><span style="font-size: 12pt;">.</span></p>
-<p style="line-height: 1.16"><span style="font-size: 12pt;">8. Delta: </span><span style="color: #6d5700; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-size: 12pt;"> en </span><span style="color: #6d5700; font-size: 12pt;"><s>verwijderd</s></span><span style="font-size: 12pt;">.</span></p>
-<p style="line-height: 1.16"><span style="font-size: 12pt;">9. Whiskey: </span><span style="color: #cf0f1f; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-size: 12pt;"> en </span><span style="color: #cf0f1f; font-size: 12pt;"><s>verwijderd</s></span><span style="font-size: 12pt;">.</span></p>
-<p style="line-height: 1.16"><span style="font-size: 12pt;">10. Echo: </span><span style="color: #4e6aed; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-size: 12pt;"> en </span><span style="color: #4e6aed; font-size: 12pt;"><s>verwijderd</s></span><span style="font-size: 12pt;">.</span></p>
-<p style="line-height: 1.16"><span style="font-size: 12pt;">Alfa nogmaals, onderaan: </span><span style="color: #0078d4; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-size: 12pt;">.</span></p>
-<p style="line-height: 1.16"><span style="color: #2c6234; font-size: 12pt;">Mike verplaatst deze zin.</span></p>
-<p style="line-height: 1.16"><span style="font-size: 12pt;">Tussenzin.</span></p>
-<p style="line-height: 1.16"><span style="color: #2c6234; font-size: 12pt;"><u style="text-decoration-style: double">Mike verplaatst deze zin.</u></span></p>
+<p style="text-align: center; line-height: 1.16"><span style="font-kerning: normal; font-size: 12pt;"><strong>Revisiekleuren per auteur</strong></span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; font-size: 12pt;">Volgorde in de tekst: Zeta, Alfa, Mike, Bravo, Yankee, Charlie, Xray, Delta, Whiskey, Echo. Data aflopend: Zeta het laatst.</span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; font-size: 12pt;">1. Zeta: </span><span style="font-kerning: normal; color: #d13438; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-kerning: normal; font-size: 12pt;"> en </span><span style="font-kerning: normal; color: #d13438; font-size: 12pt;"><s>verwijderd</s></span><span style="font-kerning: normal; font-size: 12pt;">.</span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; font-size: 12pt;">2. Alfa: </span><span style="font-kerning: normal; color: #0078d4; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-kerning: normal; font-size: 12pt;"> en </span><span style="font-kerning: normal; color: #0078d4; font-size: 12pt;"><s>verwijderd</s></span><span style="font-kerning: normal; font-size: 12pt;">.</span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; font-size: 12pt;">3. Mike: </span><span style="font-kerning: normal; color: #5c2e91; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-kerning: normal; font-size: 12pt;"> en </span><span style="font-kerning: normal; color: #5c2e91; font-size: 12pt;"><s>verwijderd</s></span><span style="font-kerning: normal; font-size: 12pt;">.</span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; font-size: 12pt;">4. Bravo: </span><span style="font-kerning: normal; color: #498205; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-kerning: normal; font-size: 12pt;"> en </span><span style="font-kerning: normal; color: #498205; font-size: 12pt;"><s>verwijderd</s></span><span style="font-kerning: normal; font-size: 12pt;">.</span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; font-size: 12pt;">5. Yankee: </span><span style="font-kerning: normal; color: #cc3595; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-kerning: normal; font-size: 12pt;"> en </span><span style="font-kerning: normal; color: #cc3595; font-size: 12pt;"><s>verwijderd</s></span><span style="font-kerning: normal; font-size: 12pt;">.</span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; font-size: 12pt;">6. Charlie: </span><span style="font-kerning: normal; color: #7160e8; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-kerning: normal; font-size: 12pt;"> en </span><span style="font-kerning: normal; color: #7160e8; font-size: 12pt;"><s>verwijderd</s></span><span style="font-kerning: normal; font-size: 12pt;">.</span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; font-size: 12pt;">7. Xray: </span><span style="font-kerning: normal; color: #038387; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-kerning: normal; font-size: 12pt;"> en </span><span style="font-kerning: normal; color: #038387; font-size: 12pt;"><s>verwijderd</s></span><span style="font-kerning: normal; font-size: 12pt;">.</span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; font-size: 12pt;">8. Delta: </span><span style="font-kerning: normal; color: #6d5700; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-kerning: normal; font-size: 12pt;"> en </span><span style="font-kerning: normal; color: #6d5700; font-size: 12pt;"><s>verwijderd</s></span><span style="font-kerning: normal; font-size: 12pt;">.</span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; font-size: 12pt;">9. Whiskey: </span><span style="font-kerning: normal; color: #cf0f1f; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-kerning: normal; font-size: 12pt;"> en </span><span style="font-kerning: normal; color: #cf0f1f; font-size: 12pt;"><s>verwijderd</s></span><span style="font-kerning: normal; font-size: 12pt;">.</span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; font-size: 12pt;">10. Echo: </span><span style="font-kerning: normal; color: #4e6aed; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-kerning: normal; font-size: 12pt;"> en </span><span style="font-kerning: normal; color: #4e6aed; font-size: 12pt;"><s>verwijderd</s></span><span style="font-kerning: normal; font-size: 12pt;">.</span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; font-size: 12pt;">Alfa nogmaals, onderaan: </span><span style="font-kerning: normal; color: #0078d4; font-size: 12pt;"><u>ingevoegd</u></span><span style="font-kerning: normal; font-size: 12pt;">.</span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; color: #2c6234; font-size: 12pt;"><s style="text-decoration-style: double">Mike verplaatst deze zin.</s></span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; font-size: 12pt;">Tussenzin.</span></p>
+<p style="line-height: 1.16"><span style="font-kerning: normal; color: #2c6234; font-size: 12pt;"><u style="text-decoration-style: double">Mike verplaatst deze zin.</u></span></p>
 </body>
 </html>
