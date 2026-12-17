@@ -55,6 +55,9 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
     readonly Dictionary<RunProperties, (string? Footnote, string? Endnote)> noteReferenceOf = new(ReferenceEqualityComparer.Instance);
 
     // What the items being visited sit inside: the group transforms above them, and the table cell.
+    // The inverse of the current page's stretch, which PdfPainter.Unstretch puts under a picture.
+    Matrix3x2 unstretch = Matrix3x2.Identity;
+
     readonly record struct Scope(Matrix3x2 Transform, int? Table, LayoutCellRef? Cell, bool IsRepeatedHeader);
 
     public LayoutDocument Walk(LaidOutDocument laidOut, PageRange? range)
@@ -91,9 +94,14 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
 
             var lines = new List<LayoutLine>();
             var pictures = new List<LayoutPicture>();
+
+            // As PdfPainter.PaintPage: Word's page stretch (PageStretch) over text, rules and shading, and
+            // its inverse under pictures, so each box is where the PDF draws it.
+            var (stretchX, stretchY) = PageStretch.Of(page.Settings, document.Compatibility);
+            unstretch = Matrix3x2.CreateScale(1 / stretchX, 1 / stretchY);
             foreach (var item in page.Items)
             {
-                Visit(item, new(Matrix3x2.Identity, null, null, false), lines, pictures);
+                Visit(item, new(Matrix3x2.CreateScale(stretchX, stretchY), null, null, false), lines, pictures);
             }
 
             pages.Add(new(pages.Count + 1, page.Settings.WidthPoints, page.Settings.HeightPoints, lines, pictures));
@@ -294,12 +302,12 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
 
                 foreach (var image in line.Images)
                 {
-                    AddPicture(image, scope, pictures);
+                    AddPicture(image, scope, pictures, inLine: true);
                 }
 
                 break;
             case PlacedImage image:
-                AddPicture(image, scope, pictures);
+                AddPicture(image, scope, pictures, inLine: false);
                 break;
             case PlacedTableRow row:
                 var table = TableIndex(row.Table, scope.Table);
@@ -348,7 +356,7 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
 
     // A picture as PdfPainter.PaintImage draws it: turned about its centre, inside the groups around it.
     // One the painter skips (no bytes, no vector, nothing composed) is not drawn, so not a picture.
-    static void AddPicture(PlacedImage image, Scope scope, List<LayoutPicture> pictures)
+    void AddPicture(PlacedImage image, Scope scope, List<LayoutPicture> pictures, bool inLine)
     {
         if (image is { Data: not { Length: > 0 }, Vector: null, Composed: null, ShapeGroup: null } ||
             image.Width <= 0 ||
@@ -357,7 +365,8 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
             return;
         }
 
-        var transform = scope.Transform;
+        // An inline chart's own items are drawn on the stretched page (PdfPainter.PaintLine).
+        var transform = image.Composed is not null && inLine ? scope.Transform : unstretch * scope.Transform;
         if (Math.Abs(image.RotationDegrees) > 0.01)
         {
             var turn = Matrix3x2.CreateRotation(
@@ -689,7 +698,7 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
     // PlacedLine.Width is the natural width of the content: the gap a tab spans is not in it, so on
     // "logo <right tab> text" the box ends where the text would sit without the tab. Grow it over the
     // words and inline images, which are placed where they are drawn.
-    static BoundingBox LineBox(PlacedLine line, IReadOnlyList<LayoutWord> words, Matrix3x2 transform)
+    BoundingBox LineBox(PlacedLine line, IReadOnlyList<LayoutWord> words, Matrix3x2 transform)
     {
         var box = Transform(transform, line.X, line.Y, line.X + line.Width, line.Y + line.Height);
         double left = box.X, top = box.Y, right = box.Right, bottom = box.Bottom;
@@ -703,7 +712,7 @@ sealed class LayoutWalker(PdfRenderContext context, ParsedDocument document, Dic
 
         foreach (var image in line.Images)
         {
-            var imageBox = Transform(transform, image.X, image.Y, image.X + image.Width, image.Y + image.Height);
+            var imageBox = Transform(image.Composed is null ? unstretch * transform : transform, image.X, image.Y, image.X + image.Width, image.Y + image.Height);
             left = Math.Min(left, imageBox.X);
             top = Math.Min(top, imageBox.Y);
             right = Math.Max(right, imageBox.Right);

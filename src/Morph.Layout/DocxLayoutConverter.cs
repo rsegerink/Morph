@@ -61,7 +61,21 @@ public static class DocxLayoutConverter
         cancel.ThrowIfCancellationRequested();
 
         using var context = PdfPainter.NewContext(laidOut, document.Compatibility, options.FontWidthScale, options.FontFallback, options.FontDirectory);
-        PdfPainter.Paint(laidOut, context, options.RasterizeWordArt, options.OnWarning, options.Pages, cancel, options.OnProgress);
+        // As PdfRenderer.Render: a page range draws only the pages in it, numbered 1..N in the PDF.
+        var painting = ProgressReports.Paint(options.OnProgress, null);
+        foreach (var page in laidOut.Pages)
+        {
+            if (options.Pages is { } bounds &&
+                !bounds.Contains(page.Number))
+            {
+                continue;
+            }
+
+            cancel.ThrowIfCancellationRequested();
+            PdfPainter.PaintPage(context, page, options.RasterizeWordArt, options.OnWarning);
+            painting?.Painted();
+        }
+
         var layout = new LayoutWalker(context, document, paragraphStyles).Walk(laidOut, options.Pages);
         var pdf = context.Document.Finish();
         return new(pdf, layout);
